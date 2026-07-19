@@ -9,7 +9,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from app.config import get_settings
 from app.db import get_session
 from app.services.auth import LoginRateLimiter, authenticate_admin
-from app.routers import assignments, broadbands, catalog, dashboard
+from app.routers import assignments, broadbands, catalog, dashboard, reports
 
 
 def create_app() -> FastAPI:
@@ -28,6 +28,7 @@ def create_app() -> FastAPI:
     app.include_router(catalog.router)
     app.include_router(assignments.router)
     app.include_router(dashboard.router)
+    app.include_router(reports.router)
 
     @app.get("/health")
     def health() -> dict[str, str]:

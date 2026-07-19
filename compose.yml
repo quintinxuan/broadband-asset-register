@@ -8,7 +8,23 @@ services:
       - ./backups:/app/backups
     networks:
       - private_net
+  caddy:
+    image: caddy:2.10-alpine
+    env_file: .env
+    depends_on:
+      - app
+    ports:
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - private_net
 
 networks:
   private_net:
-    internal: true
+
+volumes:
+  caddy_data:
+  caddy_config:

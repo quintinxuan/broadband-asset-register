@@ -41,3 +41,6 @@
 - 看板 API 和 HTMX 片段只暴露分配历史数据：按时间顺序的房间片段、当前房间、线路角色、近 30 天转移次数及 SQL 检测的时间重叠告警；不暴露宽带凭据。
 - TDD 证据：初始 `tests/test_dashboard.py` 因缺少路由按预期得到 `404`；实现后看板加根页认证聚焦测试 6/6 通过，完整测试 42/42 通过。
 - 报告：`.superpowers/sdd/task-6-report.md`；下一步为 Task 7 导出、可恢复备份与 NAS 打包。
+## 2026-07-19 (Task 7)
+
+- Completed password-safe reports, recoverable SQLite-and-uploads ZIP backups with 30-day pruning, Caddy HTTPS packaging, and NAS operations documentation. TDD: RED import failures observed; focused suite 9 passed; full suite 51 passed. Docker Compose config was attempted but blocked by missing local Docker CLI; validate on NAS.
