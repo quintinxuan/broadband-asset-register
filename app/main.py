@@ -1,13 +1,17 @@
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
+from sqlalchemy.orm import Session
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.config import get_settings
+from app.db import get_session
+from app.services.auth import LoginRateLimiter, authenticate_admin
 
 
 def create_app() -> FastAPI:
     app = FastAPI(title="Broadband Asset Register")
     settings = get_settings()
+    limiter = LoginRateLimiter(max_attempts=5, window=timedelta(minutes=15))
     app.add_middleware(
         SessionMiddleware,
         secret_key=settings.secret_key,
@@ -24,6 +28,25 @@ def create_app() -> FastAPI:
     def login_page() -> str:
         return "<h1>管理员登录</h1>"
 
+    @app.post("/login")
+    def login(
+        request: Request,
+        username: str = Form(),
+        password: str = Form(),
+        code: str = Form(),
+        session: Session = Depends(get_session),
+    ) -> RedirectResponse:
+        now = datetime.now(timezone.utc)
+        client_ip = request.client.host if request.client else "unknown"
+        if limiter.is_blocked(client_ip, username, now):
+            return RedirectResponse("/login", status_code=303)
+        admin = authenticate_admin(session, username, password, code)
+        if admin is None:
+            limiter.record_failure(client_ip, username, now)
+            return RedirectResponse("/login", status_code=303)
+        request.session["admin_id"] = admin.id
+        return RedirectResponse("/", status_code=303)
+
     @app.post("/logout")
     def logout(request: Request) -> RedirectResponse:
         request.session.clear()
@@ -39,3 +62,4 @@ def create_app() -> FastAPI:
 
 
 app = create_app()
+from datetime import datetime, timedelta, timezone
