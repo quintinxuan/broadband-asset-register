@@ -15,10 +15,23 @@ down_revision = None
 branch_labels = None
 depends_on = None
 
+INITIAL_TABLES = (
+    "broadbands",
+    "departments",
+    "rooms",
+    "assignments",
+    "transfers",
+    "audit_events",
+)
+
 
 def upgrade() -> None:
-    Base.metadata.create_all(bind=op.get_bind())
+    bind = op.get_bind()
+    for table_name in INITIAL_TABLES:
+        Base.metadata.tables[table_name].create(bind=bind)
 
 
 def downgrade() -> None:
-    Base.metadata.drop_all(bind=op.get_bind())
+    bind = op.get_bind()
+    for table_name in reversed(INITIAL_TABLES):
+        Base.metadata.tables[table_name].drop(bind=bind)

@@ -14,7 +14,11 @@ def test_login_page_is_available() -> None:
     response = TestClient(create_app()).get("/login")
 
     assert response.status_code == 200
-    assert "管理员登录" in response.text
+    assert '<form action="/login" method="post">' in response.text
+    assert 'name="username"' in response.text
+    assert 'name="password"' in response.text
+    assert 'name="code"' in response.text
+    assert 'name="csrf_token"' in response.text
 
 
 def test_logout_redirects_to_login() -> None:
@@ -33,8 +37,16 @@ def test_login_writes_admin_session_after_valid_credentials() -> None:
         code = __import__("pyotp").TOTP(admin.totp_secret).now()
         app = create_app()
         app.dependency_overrides[get_session] = lambda: session
-        client = TestClient(app)
-        response = client.post("/login", data={"username": "admin", "password": "correct password", "code": code}, follow_redirects=False)
+        client = TestClient(app, base_url="https://testserver")
+        login_page = client.get("/login")
+        csrf_token = login_page.text.split('name="csrf_token" value="', 1)[1].split('"', 1)[0]
+        response = client.post("/login", data={"username": "admin", "password": "correct password", "code": code, "csrf_token": csrf_token}, follow_redirects=False)
 
     assert response.status_code == 303
     assert response.headers["location"] == "/"
+
+
+def test_login_rejects_a_request_without_a_csrf_token() -> None:
+    response = TestClient(create_app()).post("/login", data={"username": "admin", "password": "not-used", "code": "000000"})
+
+    assert response.status_code == 403

@@ -47,3 +47,9 @@
 ## 2026-07-19 (Task 7 P1 follow-up)
 
 - Fixed backup archive publication in `3849846 fix: publish backups atomically`: build each ZIP in `backups/` as a temporary file, close it, atomically replace the dated final archive, and clean temporary ZIPs if writing fails. Review regression: RED 2 failed/2 passed; GREEN backup tests 4 passed and full suite 53 passed.
+
+## 2026-07-19 (Production remediation Task 1)
+
+- Added a migration-first Docker entrypoint, an interactive one-time administrator bootstrap CLI, and a CSRF-protected login form. The bootstrap command never accepts a password argument or prints the password; it emits only TOTP enrollment data after successful initialization.
+- Added the empty-database Alembic regression test. It initially reproduced a migration graph issue where `0001` used full metadata and pre-created the later `admins` table; `0001` now creates only its own historical tables.
+- Verification: focused startup/bootstrap suite 4 passed; complete suite 58 passed; `git diff --check` passed. Docker CLI is unavailable locally, so the NAS must still run `docker compose config` and an empty-volume bootstrap/login smoke test.

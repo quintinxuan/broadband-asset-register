@@ -42,6 +42,8 @@ def authenticated_client(session: Session, tmp_path: Path, monkeypatch: pytest.M
     client = TestClient(app, base_url="https://testserver", raise_server_exceptions=False)
     administrator = create_admin(session, "admin", "correct password")
     session.commit()
+    login_page = client.get("/login")
+    login_csrf_token = login_page.text.split('name="csrf_token" value="', 1)[1].split('"', 1)[0]
 
     response = client.post(
         "/login",
@@ -49,6 +51,7 @@ def authenticated_client(session: Session, tmp_path: Path, monkeypatch: pytest.M
             "username": administrator.username,
             "password": "correct password",
             "code": pyotp.TOTP(administrator.totp_secret).now(),
+            "csrf_token": login_csrf_token,
         },
         follow_redirects=False,
     )

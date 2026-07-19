@@ -3,17 +3,20 @@ from datetime import datetime, timedelta, timezone
 from fastapi import Depends, FastAPI, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.config import get_settings
 from app.db import get_session
+from app.routers._security import csrf_token, require_csrf
 from app.services.auth import LoginRateLimiter, authenticate_admin
 from app.routers import assignments, broadbands, catalog, dashboard, reports
 
 
 def create_app() -> FastAPI:
     app = FastAPI(title="Broadband Asset Register")
+    templates = Jinja2Templates(directory="app/templates")
     settings = get_settings()
     limiter = LoginRateLimiter(max_attempts=5, window=timedelta(minutes=15))
     app.add_middleware(
@@ -35,8 +38,8 @@ def create_app() -> FastAPI:
         return {"status": "ok"}
 
     @app.get("/login", response_class=HTMLResponse)
-    def login_page() -> str:
-        return "<h1>管理员登录</h1>"
+    def login_page(request: Request):
+        return templates.TemplateResponse(request, "login.html", {"csrf_token": csrf_token(request)})
 
     @app.post("/login")
     def login(
@@ -44,8 +47,10 @@ def create_app() -> FastAPI:
         username: str = Form(),
         password: str = Form(),
         code: str = Form(),
+        csrf_token_value: str = Form("", alias="csrf_token"),
         session: Session = Depends(get_session),
     ) -> RedirectResponse:
+        require_csrf(request, csrf_token_value)
         now = datetime.now(timezone.utc)
         client_ip = request.client.host if request.client else "unknown"
         if limiter.is_blocked(client_ip, username, now):

@@ -18,6 +18,16 @@ docker compose up -d --build
 
 Caddy is the only published container port and proxies HTTPS to `app:8000` over the Docker network. Confirm the certificate validates from a network outside the LAN (for example, a mobile connection) and that the browser shows a valid certificate for `DOMAIN`.
 
+## Initialize the administrator once
+
+After the stack is healthy, initialize the sole application administrator from an interactive terminal on the NAS. The command prompts twice for a strong password; do not provide a password as a command-line argument. It prints a TOTP provisioning URI for enrollment in an authenticator application, not the password.
+
+```sh
+docker compose exec -it app python -m app.bootstrap_admin --username admin
+```
+
+This command succeeds only when no administrator exists. Store the TOTP enrollment data securely while enrolling it, then use the web login form with the username, password, and current TOTP code.
+
 ## Daily backup and restore rehearsal
 
 Schedule a daily NAS task to execute `deploy/backup.sh` from the repository root. The script uses the application backup service and exits non-zero if Docker or the backup operation fails. Backups keep 30 days of dated ZIP archives containing a SQLite backup, attachment files, and `uploads-manifest.json`.
