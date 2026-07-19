@@ -119,6 +119,41 @@ def test_assignment_rejects_inactive_department_without_creating_row(
     assert len(list(session.scalars(select(Assignment)))) == 0
 
 
+@pytest.mark.parametrize(
+    ("field", "value", "message"),
+    [
+        ("broadband", "missing", "target broadband does not exist"),
+        ("broadband", "inactive", "target broadband is inactive"),
+        ("room", "missing", "target room does not exist"),
+        ("room", "inactive", "target room is inactive"),
+    ],
+)
+def test_assignment_requires_existing_active_broadband_and_room(
+    session: Session,
+    inventory: tuple[Broadband, Department, Room, Room],
+    field: str,
+    value: str,
+    message: str,
+) -> None:
+    broadband, department, live_room, _ = inventory
+    broadband_id, room_id = broadband.id, live_room.id
+    if field == "broadband" and value == "missing":
+        broadband_id = "missing-broadband"
+    elif field == "broadband":
+        broadband.is_active = False
+        session.commit()
+    elif value == "missing":
+        room_id = "missing-room"
+    else:
+        live_room.is_active = False
+        session.commit()
+
+    with pytest.raises(ValueError, match=message):
+        create_assignment(session, broadband_id, room_id, department.id, "primary", dt(1), None)
+
+    assert len(list(session.scalars(select(Assignment)))) == 0
+
+
 def test_assignment_rejects_unrelated_open_sqlite_write_transaction(
     session: Session, inventory: tuple[Broadband, Department, Room, Room]
 ) -> None:

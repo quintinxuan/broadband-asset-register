@@ -9,6 +9,7 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from app.models.allocation import Assignment, LineRole, Transfer
+from app.models.broadband import Broadband
 from app.models.catalog import Department, Room, RoomType
 from app.services.audit import record_audit
 
@@ -105,9 +106,16 @@ def _validate_assignment(
 ) -> None:
     if ends_at is not None and ends_at <= starts_at:
         raise ValueError("ends_at must be later than starts_at")
+    broadband = session.get(Broadband, broadband_id)
+    if broadband is None:
+        raise ValueError("target broadband does not exist")
+    if not broadband.is_active:
+        raise ValueError("target broadband is inactive")
     room = session.get(Room, room_id)
     if room is None:
         raise ValueError("target room does not exist")
+    if not room.is_active:
+        raise ValueError("target room is inactive")
     department = session.get(Department, department_id)
     if department is None:
         raise ValueError("target department does not exist")

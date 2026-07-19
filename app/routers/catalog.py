@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import get_session
-from app.models.catalog import Room, RoomType
+from app.models.catalog import Department, Room, RoomType
 from app.routers._security import csrf_token, require_csrf
 from app.services.audit import record_audit
 from app.services.auth import require_admin
@@ -38,3 +38,30 @@ def room_create(
     record_audit(session, "room.create", "room", room.id, admin.id)
     session.commit()
     return RedirectResponse("/rooms", status_code=303)
+
+
+@router.get("/departments")
+def department_list(request: Request, session: Session = Depends(get_session), _admin=Depends(require_admin)):
+    departments = list(session.scalars(select(Department).where(Department.is_active.is_(True)).order_by(Department.name)))
+    return templates.TemplateResponse(
+        request,
+        "catalog/departments.html",
+        {"departments": departments, "csrf_token": csrf_token(request)},
+    )
+
+
+@router.post("/departments")
+def department_create(
+    request: Request,
+    csrf_token_value: str = Form("", alias="csrf_token"),
+    name: str = Form(),
+    session: Session = Depends(get_session),
+    admin=Depends(require_admin),
+) -> RedirectResponse:
+    require_csrf(request, csrf_token_value)
+    department = Department(name=name.strip())
+    session.add(department)
+    session.flush()
+    record_audit(session, "department.create", "department", department.id, admin.id)
+    session.commit()
+    return RedirectResponse("/departments", status_code=303)

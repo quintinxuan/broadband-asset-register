@@ -1,16 +1,18 @@
+from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import PlainTextResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.db import get_session
 from app.models.attachment import BroadbandAttachment
+from app.models.allocation import Assignment
 from app.models.broadband import Broadband
 from app.routers._security import csrf_token, require_csrf
 from app.services.audit import record_audit
@@ -208,6 +210,16 @@ def broadband_deactivate(
 ) -> RedirectResponse:
     require_csrf(request, csrf_token_value)
     broadband = _get_broadband(session, broadband_id)
+    now = datetime.now(timezone.utc)
+    effective_assignment = session.scalar(
+        select(Assignment.id).where(
+            Assignment.broadband_id == broadband.id,
+            Assignment.starts_at <= now,
+            or_(Assignment.ends_at.is_(None), Assignment.ends_at > now),
+        )
+    )
+    if effective_assignment is not None:
+        raise HTTPException(status_code=409, detail="Cannot deactivate a broadband with an effective assignment")
     broadband.is_active = False
     record_audit(session, "broadband.deactivate", "broadband", broadband.id, admin.id)
     session.commit()

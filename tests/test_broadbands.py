@@ -19,7 +19,7 @@ from app.models.allocation import Assignment
 from app.models.audit import AuditEvent
 from app.models.base import Base
 from app.models.broadband import Broadband
-from app.models.catalog import Room, RoomType
+from app.models.catalog import Department, Room, RoomType
 from app.services.auth import create_admin
 from app.services.crypto import encrypt_secret
 
@@ -79,16 +79,20 @@ def broadband(session: Session) -> Broadband:
 
 @pytest.fixture
 def broadband_with_assignment(session: Session, broadband: Broadband) -> Broadband:
+    from datetime import datetime, timedelta, timezone
+
+    department = Department(name="Operations")
     room = Room(name="306", room_type=RoomType.LIVE)
-    session.add(room)
+    session.add_all([department, room])
     session.flush()
     session.add(
         Assignment(
             broadband_id=broadband.id,
             room_id=room.id,
-            department_id="department-1",
+            department_id=department.id,
             line_role="primary",
-            starts_at=__import__("datetime").datetime(2026, 7, 19),
+            starts_at=datetime.now(timezone.utc) - timedelta(days=3),
+            ends_at=datetime.now(timezone.utc) - timedelta(days=2),
         )
     )
     session.commit()
@@ -121,6 +125,42 @@ def test_deactivate_keeps_history(
             AuditEvent.action == "broadband.deactivate", AuditEvent.entity_id == broadband_with_assignment.id
         )
     ) is not None
+
+
+def test_deactivate_rejects_broadband_with_effective_assignment(
+    authenticated_client: TestClient, session: Session, broadband: Broadband
+) -> None:
+    from datetime import datetime, timedelta, timezone
+
+    department = Department(name="Operations")
+    room = Room(name="306", room_type=RoomType.LIVE)
+    session.add_all([department, room])
+    session.flush()
+    assignment = Assignment(
+        broadband_id=broadband.id,
+        room_id=room.id,
+        department_id=department.id,
+        line_role="primary",
+        starts_at=datetime.now(timezone.utc) - timedelta(minutes=1),
+    )
+    session.add(assignment)
+    session.commit()
+
+    response = authenticated_client.post(
+        f"/broadbands/{broadband.id}/deactivate",
+        data={"csrf_token": csrf_token(authenticated_client, "/broadbands")},
+        follow_redirects=False,
+    )
+
+    assert response.status_code == 409
+    session.refresh(broadband)
+    assert broadband.is_active is True
+    assert session.get(Assignment, assignment.id) is not None
+    assert session.scalar(
+        select(AuditEvent).where(
+            AuditEvent.action == "broadband.deactivate", AuditEvent.entity_id == broadband.id
+        )
+    ) is None
 
 
 def test_broadband_create_requires_csrf(authenticated_client: TestClient) -> None:
@@ -180,6 +220,38 @@ def test_room_create_requires_csrf_and_audits(authenticated_client: TestClient, 
     assert session.scalar(
         select(AuditEvent).where(AuditEvent.action == "room.create", AuditEvent.entity_id == room.id)
     ) is not None
+
+
+def test_department_management_is_authenticated_csrf_protected_and_audited(
+    authenticated_client: TestClient, session: Session
+) -> None:
+    page = authenticated_client.get("/departments")
+    rejected = authenticated_client.post("/departments", data={"name": "Operations"})
+    accepted = authenticated_client.post(
+        "/departments",
+        data={"csrf_token": csrf_token(authenticated_client, "/departments"), "name": "Operations"},
+        follow_redirects=False,
+    )
+
+    assert page.status_code == 200
+    assert 'action="/departments"' in page.text
+    assert rejected.status_code == 403
+    assert accepted.status_code == 303
+    department = session.scalar(select(Department).where(Department.name == "Operations"))
+    assert department is not None
+    assert session.scalar(
+        select(AuditEvent).where(AuditEvent.action == "department.create", AuditEvent.entity_id == department.id)
+    ) is not None
+
+
+def test_broadband_list_exposes_safe_management_links(authenticated_client: TestClient, broadband: Broadband) -> None:
+    response = authenticated_client.get("/broadbands")
+
+    assert response.status_code == 200
+    assert f'href="/broadbands/{broadband.id}/transfer"' in response.text
+    assert f'action="/broadbands/{broadband.id}/reveal"' in response.text
+    assert f'href="/broadbands/{broadband.id}/edit"' in response.text
+    assert "opaque-token" not in response.text
 
 
 def test_broadband_edit_records_audit(

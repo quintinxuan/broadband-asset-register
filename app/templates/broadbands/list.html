@@ -14,6 +14,12 @@
           <td>{{ broadband.password or "-" }}</td>
           <td>
             <a href="/broadbands/{{ broadband.id }}/edit">编辑</a>
+            <a href="/broadbands/{{ broadband.id }}/edit">附件管理</a>
+            <a href="/broadbands/{{ broadband.id }}/transfer">转移</a>
+            <form class="inline" action="/broadbands/{{ broadband.id }}/reveal" method="post">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button type="submit">查看密码</button>
+            </form>
             <form class="inline" action="/broadbands/{{ broadband.id }}/deactivate" method="post">
               <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
               <button type="submit">停用</button>
