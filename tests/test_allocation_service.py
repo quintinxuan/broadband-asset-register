@@ -1,7 +1,8 @@
 from datetime import datetime
 
 import pytest
-from sqlalchemy import create_engine, select
+from sqlalchemy import create_engine, event, select
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from app.models import allocation, attachment, audit, broadband, catalog  # noqa: F401
@@ -92,3 +93,65 @@ def test_normal_room_allows_multiple_primary_lines(
     session.commit()
 
     assert len(list(session.scalars(select(Assignment)))) == 2
+
+
+def test_assignment_rejects_missing_department_without_creating_row(
+    session: Session, inventory: tuple[Broadband, Department, Room, Room]
+) -> None:
+    broadband, _, live_room, _ = inventory
+
+    with pytest.raises(ValueError, match="target department does not exist"):
+        create_assignment(session, broadband.id, live_room.id, "missing-department", "primary", dt(1), None)
+
+    assert len(list(session.scalars(select(Assignment)))) == 0
+
+
+def test_assignment_rejects_inactive_department_without_creating_row(
+    session: Session, inventory: tuple[Broadband, Department, Room, Room]
+) -> None:
+    broadband, department, live_room, _ = inventory
+    department.is_active = False
+    session.commit()
+
+    with pytest.raises(ValueError, match="target department is inactive"):
+        create_assignment(session, broadband.id, live_room.id, department.id, "primary", dt(1), None)
+
+    assert len(list(session.scalars(select(Assignment)))) == 0
+
+
+def test_sqlite_assignment_write_starts_immediate_transaction(tmp_path) -> None:
+    engine = create_engine(f"sqlite:///{tmp_path / 'allocation.db'}", connect_args={"timeout": 0.05})
+    Base.metadata.create_all(engine)
+    statements: list[str] = []
+
+    def capture_statement(*args: object) -> None:
+        statements.append(str(args[2]).strip().upper())
+
+    event.listen(engine, "before_cursor_execute", capture_statement)
+    with Session(engine) as setup:
+        broadband = Broadband(asset_code="BB-001")
+        second_broadband = Broadband(asset_code="BB-002")
+        department = Department(name="Operations")
+        room = Room(name="Live 306", room_type=RoomType.LIVE)
+        setup.add_all([broadband, second_broadband, department, room])
+        setup.commit()
+        broadband_id, second_broadband_id = broadband.id, second_broadband.id
+        department_id, room_id = department.id, room.id
+
+    first_writer = Session(engine)
+    try:
+        create_assignment(first_writer, broadband_id, room_id, department_id, "primary", dt(1), None)
+
+        assert "BEGIN IMMEDIATE" in statements
+        with Session(engine) as second_writer:
+            with pytest.raises(OperationalError, match="database is locked"):
+                second_writer.connection().exec_driver_sql("BEGIN IMMEDIATE")
+        first_writer.commit()
+        first_writer.get(Broadband, broadband_id)
+        statements.clear()
+        create_assignment(first_writer, second_broadband_id, room_id, department_id, "backup", dt(1), None)
+        assert "BEGIN IMMEDIATE" in statements
+    finally:
+        first_writer.rollback()
+        first_writer.close()
+        event.remove(engine, "before_cursor_execute", capture_statement)

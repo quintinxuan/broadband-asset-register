@@ -8,7 +8,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.models.allocation import Assignment, LineRole, Transfer
-from app.models.catalog import Room, RoomType
+from app.models.catalog import Department, Room, RoomType
 from app.services.audit import record_audit
 
 
@@ -23,6 +23,13 @@ class PrimaryLineConflict(Exception):
 @contextmanager
 def _transaction(session: Session) -> Iterator[None]:
     """Use the caller's transaction when present without leaking partial mutations."""
+    current_transaction = session.get_transaction()
+    if session.get_bind().dialect.name == "sqlite" and (
+        "allocation_immediate_transaction" not in session.info
+        or session.info["allocation_immediate_transaction"] is not current_transaction
+    ):
+        session.connection().exec_driver_sql("BEGIN IMMEDIATE")
+        session.info["allocation_immediate_transaction"] = session.get_transaction()
     transaction = session.begin_nested() if session.in_transaction() else session.begin()
     with transaction:
         yield
@@ -78,6 +85,7 @@ def _validate_assignment(
     session: Session,
     broadband_id: str,
     room_id: str,
+    department_id: str,
     line_role: LineRole,
     starts_at: datetime,
     ends_at: datetime | None,
@@ -88,6 +96,11 @@ def _validate_assignment(
     room = session.get(Room, room_id)
     if room is None:
         raise ValueError("target room does not exist")
+    department = session.get(Department, department_id)
+    if department is None:
+        raise ValueError("target department does not exist")
+    if not department.is_active:
+        raise ValueError("target department is inactive")
     if _conflicting_assignments(session, broadband_id, starts_at, ends_at, excluded_assignment_id):
         raise AllocationConflict("broadband already has an overlapping assignment")
     if line_role is LineRole.PRIMARY and _primary_conflicts(
@@ -108,7 +121,7 @@ def create_assignment(
     """Create immutable assignment history after checking all overlapping intervals."""
     resolved_role = _line_role(line_role)
     with _transaction(session):
-        _validate_assignment(session, broadband_id, room_id, resolved_role, starts_at, ends_at)
+        _validate_assignment(session, broadband_id, room_id, department_id, resolved_role, starts_at, ends_at)
         assignment = Assignment(
             broadband_id=broadband_id,
             room_id=room_id,
@@ -152,6 +165,7 @@ def transfer_broadband(
             session,
             broadband_id,
             target_room_id,
+            target_department_id,
             resolved_role,
             occurred_at,
             None,

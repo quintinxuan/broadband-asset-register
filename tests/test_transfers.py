@@ -104,3 +104,33 @@ def test_conflicting_transfer_rolls_back_all_rows(
     assert old_assignment.ends_at is None
     assert len(list(session.scalars(select(Transfer)))) == 0
     assert len(list(session.scalars(select(AuditEvent).where(AuditEvent.action == "broadband.transfer")))) == 0
+
+
+def test_transfer_rolls_back_after_audit_failure(
+    session: Session, seeded_assignment: tuple[Assignment, Department, Room], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    old_assignment, department, _ = seeded_assignment
+    target_room = Room(name="Live 306", room_type=RoomType.LIVE)
+    session.add(target_room)
+    session.commit()
+
+    def fail_audit(*args: object, **kwargs: object) -> None:
+        raise RuntimeError("audit unavailable")
+
+    monkeypatch.setattr("app.services.allocation.record_audit", fail_audit)
+    with pytest.raises(RuntimeError, match="audit unavailable"):
+        transfer_broadband(
+            session,
+            old_assignment.broadband_id,
+            target_room.id,
+            department.id,
+            "backup",
+            dt(19),
+            "network issue",
+            "admin-1",
+        )
+
+    session.refresh(old_assignment)
+    assert old_assignment.ends_at is None
+    assert len(list(session.scalars(select(Transfer)))) == 0
+    assert len(list(session.scalars(select(AuditEvent)))) == 0
