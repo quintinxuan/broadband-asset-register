@@ -10,4 +10,6 @@
 
 仓库：git@github.com:quintinxuan/broadband-asset-register.git
 
-最近功能分支提交：`f15f789 feat: mask broadband passwords in list rows`。
+最近功能分支提交：`c518f7b feat: record safe broadband transfers`。
+
+2026-07-19 Task 5 已完成：分配服务禁止同一宽带的时间重叠；直播间仅允许一条同时生效的主线路但允许多个备线路；转移在一个事务内关闭旧记录、创建新记录、创建转移和审计事件。验证：聚焦 6 passed；完整测试 33 passed。下一步：Task 6 直播间网络看板。

@@ -1,5 +1,11 @@
 # 进度记录
 
+## 2026-07-19（Task 5）
+
+- 已提交 `c518f7b feat: record safe broadband transfers`：实现原子宽带转移、重叠分配校验、直播间主线校验和受保护的转移表单。
+- RED：新增测试按预期因缺少 `app.services.allocation` 导入失败；GREEN：聚焦 6 passed，完整测试 33 passed。
+- 下一步：实现 Task 6 直播间网络看板。
+
 ## 2026-07-19
 
 - 确认项目名：broadband-asset-register。
