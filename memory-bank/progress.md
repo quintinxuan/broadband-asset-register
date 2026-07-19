@@ -1,5 +1,11 @@
 # 进度记录
 
+## 2026-07-19（Task 5 事务复核）
+
+- 已提交 `5a04d94 fix: require clean allocation transaction`：当调用方已开启无关 SQLite 写事务时，分配服务返回明确的 `AllocationTransactionError`，要求先提交或回滚；不会降低 `BEGIN IMMEDIATE` 序列化保护。
+- 回归测试复现“提交设置、flush 无关宽带、再创建分配”的旧原始数据库异常，现验证受控错误和零分配写入。
+- 验证：聚焦 11 passed，完整测试 38 passed。
+
 ## 2026-07-19（Task 5 完整性复核）
 
 - 已提交 `4d1ca4c fix: serialize broadband allocation writes`：SQLite 分配写入在校验前执行 `BEGIN IMMEDIATE`；缺失或停用的目标部门会在写入前被拒绝。
