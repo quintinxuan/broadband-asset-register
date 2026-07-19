@@ -39,7 +39,7 @@ def authenticated_client(session: Session, tmp_path: Path, monkeypatch: pytest.M
     get_settings.cache_clear()
     app = create_app()
     app.dependency_overrides[get_session] = lambda: session
-    client = TestClient(app, base_url="https://testserver")
+    client = TestClient(app, base_url="https://testserver", raise_server_exceptions=False)
     administrator = create_admin(session, "admin", "correct password")
     session.commit()
 
@@ -222,3 +222,46 @@ def test_broadband_reveal_is_audited(
     assert session.scalar(
         select(AuditEvent).where(AuditEvent.action == "broadband.reveal", AuditEvent.entity_id == broadband.id)
     ) is not None
+
+
+def test_failed_edit_with_attachment_removes_the_uploaded_file(
+    authenticated_client: TestClient, session: Session, broadband: Broadband, tmp_path: Path
+) -> None:
+    session.add(Broadband(asset_code="BB-002"))
+    session.commit()
+
+    response = authenticated_client.post(
+        f"/broadbands/{broadband.id}/edit",
+        data={
+            "csrf_token": csrf_token(authenticated_client, f"/broadbands/{broadband.id}/edit"),
+            "asset_code": "BB-002",
+            "account": "",
+            "carrier": "",
+            "password": "",
+            "monthly_fee_cents": "",
+            "bound_name": "",
+            "bound_phone": "",
+            "note": "",
+        },
+        files={"attachment": ("proof.png", b"\x89PNG\r\n\x1a\n", "image/png")},
+        follow_redirects=False,
+    )
+
+    assert response.status_code == 409
+    uploads_dir = tmp_path / "uploads"
+    assert not uploads_dir.exists() or not list(uploads_dir.iterdir())
+
+
+def test_invalid_monthly_fee_returns_a_client_error(authenticated_client: TestClient) -> None:
+    response = authenticated_client.post(
+        "/broadbands",
+        data={
+            "csrf_token": csrf_token(authenticated_client, "/broadbands/new"),
+            "asset_code": "BB-002",
+            "monthly_fee_cents": "not-a-number",
+        },
+        follow_redirects=False,
+    )
+
+    assert response.status_code == 422
+    assert response.json()["detail"] == "Monthly fee must be a whole number of cents"

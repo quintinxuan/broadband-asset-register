@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Uplo
 from fastapi.responses import PlainTextResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
@@ -34,7 +35,7 @@ def _get_broadband(session: Session, broadband_id: str) -> Broadband:
     return broadband
 
 
-async def _save_attachment(upload: UploadFile, broadband: Broadband) -> BroadbandAttachment:
+async def _save_attachment(upload: UploadFile, broadband: Broadband) -> tuple[BroadbandAttachment, Path]:
     if upload.content_type not in IMAGE_TYPES:
         raise HTTPException(status_code=415, detail="Only JPEG, PNG, and WebP images are accepted")
     content = await upload.read(MAX_ATTACHMENT_BYTES + 1)
@@ -50,13 +51,40 @@ async def _save_attachment(upload: UploadFile, broadband: Broadband) -> Broadban
     uploads_dir = get_settings().uploads_dir
     uploads_dir.mkdir(parents=True, exist_ok=True)
     (uploads_dir / stored_filename).write_bytes(content)
-    return BroadbandAttachment(
-        broadband_id=broadband.id,
-        stored_filename=stored_filename,
-        display_name=Path(upload.filename or "attachment").name,
-        content_type=upload.content_type,
-        size_bytes=len(content),
+    return (
+        BroadbandAttachment(
+            broadband_id=broadband.id,
+            stored_filename=stored_filename,
+            display_name=Path(upload.filename or "attachment").name,
+            content_type=upload.content_type,
+            size_bytes=len(content),
+        ),
+        uploads_dir / stored_filename,
     )
+
+
+def _commit(session: Session, attachment_path: Path | None = None) -> None:
+    try:
+        session.commit()
+    except IntegrityError as error:
+        session.rollback()
+        if attachment_path:
+            attachment_path.unlink(missing_ok=True)
+        raise HTTPException(status_code=409, detail="Asset code must be unique") from error
+    except Exception:
+        session.rollback()
+        if attachment_path:
+            attachment_path.unlink(missing_ok=True)
+        raise
+
+
+def _parse_monthly_fee(value: str) -> int | None:
+    if not value.strip():
+        return None
+    try:
+        return int(value)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail="Monthly fee must be a whole number of cents") from error
 
 
 def _set_broadband_fields(
@@ -70,11 +98,12 @@ def _set_broadband_fields(
     note: str,
     password: str,
 ) -> None:
+    monthly_fee = _parse_monthly_fee(monthly_fee_cents)
     broadband.asset_code = asset_code.strip()
     broadband.account = account.strip() or None
     broadband.bound_name = bound_name.strip() or None
     broadband.bound_phone = bound_phone.strip() or None
-    broadband.monthly_fee_cents = int(monthly_fee_cents) if monthly_fee_cents.strip() else None
+    broadband.monthly_fee_cents = monthly_fee
     broadband.carrier = carrier.strip() or None
     broadband.note = note.strip() or None
     if password:
@@ -121,11 +150,12 @@ async def broadband_create(
     session.add(broadband)
     session.flush()
     record_audit(session, "broadband.create", "broadband", broadband.id, admin.id)
+    attachment_path = None
     if attachment and attachment.filename:
-        saved_attachment = await _save_attachment(attachment, broadband)
+        saved_attachment, attachment_path = await _save_attachment(attachment, broadband)
         session.add(saved_attachment)
         record_audit(session, "broadband.attachment", "broadband", broadband.id, admin.id)
-    session.commit()
+    _commit(session, attachment_path)
     return RedirectResponse("/broadbands", status_code=303)
 
 
@@ -159,11 +189,12 @@ async def broadband_edit(
     broadband = _get_broadband(session, broadband_id)
     _set_broadband_fields(broadband, asset_code, account, bound_name, bound_phone, monthly_fee_cents, carrier, note, password)
     record_audit(session, "broadband.edit", "broadband", broadband.id, admin.id)
+    attachment_path = None
     if attachment and attachment.filename:
-        saved_attachment = await _save_attachment(attachment, broadband)
+        saved_attachment, attachment_path = await _save_attachment(attachment, broadband)
         session.add(saved_attachment)
         record_audit(session, "broadband.attachment", "broadband", broadband.id, admin.id)
-    session.commit()
+    _commit(session, attachment_path)
     return RedirectResponse("/broadbands", status_code=303)
 
 
