@@ -67,7 +67,7 @@
 - A common CSV/XLSX cell transformation prefixes user-controlled text beginning `=`, `+`, `-`, or `@` with an apostrophe. Password-safe explicit export selects remain unchanged.
 - TDD evidence: the two new tests first failed (`2 failed, 3 passed`) because exports lacked a report-time parameter and emitted formula-prefixed values unchanged. Verification after the minimal fix: focused 5 passed; full suite 67 passed; `git diff --check` passed.
 
-## 2026-07-19 (Production remediation Task 4)
+## 2026-07-19 (Production remediation Task 4, `be89f0e`)
 
 - The private Compose network is now explicitly `172.28.0.0/24`. Uvicorn accepts proxy headers only from that network, and Caddy first removes public-client `X-Forwarded-*` values before reconstructing them from the direct peer.
 - Successful, failed, and rate-limited login attempts write separate audit actions. Metadata is restricted to username and client IP; passwords and TOTP values are not supplied to the audit service.
