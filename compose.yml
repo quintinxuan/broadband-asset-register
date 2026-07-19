@@ -1,0 +1,14 @@
+services:
+  app:
+    build: .
+    env_file: .env
+    volumes:
+      - ./data:/app/data
+      - ./uploads:/app/uploads
+      - ./backups:/app/backups
+    networks:
+      - private_net
+
+networks:
+  private_net:
+    internal: true
