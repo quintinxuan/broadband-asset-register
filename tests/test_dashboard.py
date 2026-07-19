@@ -1,0 +1,177 @@
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import pyotp
+import pytest
+from cryptography.fernet import Fernet
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
+from sqlalchemy.pool import StaticPool
+
+from app.config import get_settings
+from app.db import get_session
+from app.main import create_app
+from app.models import admin, allocation, audit, broadband, catalog  # noqa: F401
+from app.models.allocation import Assignment, Transfer
+from app.models.base import Base
+from app.models.broadband import Broadband
+from app.models.catalog import Department, Room, RoomType
+from app.services.auth import create_admin
+
+
+@pytest.fixture
+def session() -> Session:
+    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    Base.metadata.create_all(engine)
+    with Session(engine) as database_session:
+        yield database_session
+
+
+@pytest.fixture
+def authenticated_client(session: Session, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
+    monkeypatch.setenv("UPLOADS_DIR", str(tmp_path / "uploads"))
+    monkeypatch.setenv("PASSWORD_ENCRYPTION_KEY", Fernet.generate_key().decode())
+    get_settings.cache_clear()
+    app = create_app()
+    app.dependency_overrides[get_session] = lambda: session
+    client = TestClient(app, base_url="https://testserver", raise_server_exceptions=False)
+    administrator = create_admin(session, "admin", "correct password")
+    session.commit()
+    response = client.post(
+        "/login",
+        data={
+            "username": administrator.username,
+            "password": "correct password",
+            "code": pyotp.TOTP(administrator.totp_secret).now(),
+        },
+        follow_redirects=False,
+    )
+    assert response.status_code == 303
+    yield client
+    client.close()
+    get_settings.cache_clear()
+
+
+@pytest.fixture
+def broadband_with_two_transfers(session: Session) -> Broadband:
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    broadband = Broadband(asset_code="BB-001", encrypted_password="never-render-this")
+    department = Department(name="Operations")
+    room_304 = Room(name="304", room_type=RoomType.LIVE)
+    room_305 = Room(name="305", room_type=RoomType.LIVE)
+    room_306 = Room(name="306", room_type=RoomType.LIVE)
+    session.add_all([broadband, department, room_304, room_305, room_306])
+    session.flush()
+
+    first = Assignment(
+        broadband_id=broadband.id,
+        room_id=room_304.id,
+        department_id=department.id,
+        line_role="primary",
+        starts_at=now - timedelta(days=45),
+        ends_at=now - timedelta(days=20),
+    )
+    second = Assignment(
+        broadband_id=broadband.id,
+        room_id=room_305.id,
+        department_id=department.id,
+        line_role="backup",
+        starts_at=now - timedelta(days=20),
+        ends_at=now - timedelta(days=5),
+    )
+    current = Assignment(
+        broadband_id=broadband.id,
+        room_id=room_306.id,
+        department_id=department.id,
+        line_role="primary",
+        starts_at=now - timedelta(days=5),
+    )
+    session.add_all([first, second, current])
+    session.flush()
+    session.add_all(
+        [
+            Transfer(
+                old_assignment_id=first.id,
+                new_assignment_id=second.id,
+                reason="move to 305",
+                occurred_at=now - timedelta(days=20),
+                operator_id="admin-1",
+            ),
+            Transfer(
+                old_assignment_id=second.id,
+                new_assignment_id=current.id,
+                reason="move to 306",
+                occurred_at=now - timedelta(days=5),
+                operator_id="admin-1",
+            ),
+        ]
+    )
+    session.commit()
+    return broadband
+
+
+def test_timeline_reports_current_room_and_recent_moves(
+    authenticated_client: TestClient, broadband_with_two_transfers: Broadband
+) -> None:
+    response = authenticated_client.get(f"/api/broadbands/{broadband_with_two_transfers.id}/timeline")
+
+    payload = response.json()
+    assert response.status_code == 200
+    assert payload["current_room"] == "306"
+    assert payload["recent_transfer_count"] == 2
+    assert payload["has_conflict"] is False
+    assert [segment["room"] for segment in payload["segments"]] == ["304", "305", "306"]
+    assert payload["segments"][-1]["line_role"] == "primary"
+    assert "never-render-this" not in response.text
+
+
+def test_dashboard_page_uses_htmx_to_replace_timeline_panel(
+    authenticated_client: TestClient, broadband_with_two_transfers: Broadband
+) -> None:
+    page = authenticated_client.get("/")
+    fragment = authenticated_client.get(
+        f"/api/broadbands/{broadband_with_two_transfers.id}/timeline", headers={"HX-Request": "true"}
+    )
+
+    assert page.status_code == 200
+    assert 'id="timeline-panel"' in page.text
+    assert "htmx.org" in page.text
+    assert "/api/broadbands/" in page.text
+    assert "never-render-this" not in page.text
+    assert fragment.status_code == 200
+    assert 'id="timeline-panel"' in fragment.text
+    assert "306" in fragment.text
+    assert "primary" in fragment.text
+
+
+def test_timeline_marks_only_overlapping_assignment_history_as_a_conflict(
+    authenticated_client: TestClient, session: Session, broadband_with_two_transfers: Broadband
+) -> None:
+    latest_assignment = session.query(Assignment).filter_by(broadband_id=broadband_with_two_transfers.id).order_by(
+        Assignment.starts_at.desc()
+    ).first()
+    assert latest_assignment is not None
+    session.add(
+        Assignment(
+            broadband_id=broadband_with_two_transfers.id,
+            room_id=latest_assignment.room_id,
+            department_id=latest_assignment.department_id,
+            line_role="backup",
+            starts_at=latest_assignment.starts_at + timedelta(days=1),
+        )
+    )
+    session.commit()
+
+    response = authenticated_client.get(f"/api/broadbands/{broadband_with_two_transfers.id}/timeline")
+
+    assert response.status_code == 200
+    assert response.json()["has_conflict"] is True
+
+
+def test_timeline_requires_an_authenticated_administrator(broadband_with_two_transfers: Broadband) -> None:
+    client = TestClient(create_app(), raise_server_exceptions=False)
+
+    response = client.get(f"/api/broadbands/{broadband_with_two_transfers.id}/timeline")
+
+    assert response.status_code == 401

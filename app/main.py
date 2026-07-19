@@ -9,7 +9,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from app.config import get_settings
 from app.db import get_session
 from app.services.auth import LoginRateLimiter, authenticate_admin
-from app.routers import assignments, broadbands, catalog
+from app.routers import assignments, broadbands, catalog, dashboard
 
 
 def create_app() -> FastAPI:
@@ -27,6 +27,7 @@ def create_app() -> FastAPI:
     app.include_router(broadbands.router)
     app.include_router(catalog.router)
     app.include_router(assignments.router)
+    app.include_router(dashboard.router)
 
     @app.get("/health")
     def health() -> dict[str, str]:
@@ -59,12 +60,6 @@ def create_app() -> FastAPI:
     def logout(request: Request) -> RedirectResponse:
         request.session.clear()
         return RedirectResponse("/login", status_code=303)
-
-    @app.get("/")
-    def dashboard(request: Request):
-        if not request.session.get("admin_id"):
-            return RedirectResponse("/login", status_code=303)
-        return HTMLResponse("<h1>直播间网络看板</h1>")
 
     return app
 

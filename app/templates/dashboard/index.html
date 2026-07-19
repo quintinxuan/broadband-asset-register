@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+  <section class="page-heading">
+    <h1>直播间网络看板</h1>
+  </section>
+  <label class="dashboard-select" for="broadband-selector">
+    宽带资产
+    <select id="broadband-selector" onchange="htmx.ajax('GET', '/api/broadbands/' + encodeURIComponent(this.value) + '/timeline', {target: '#timeline-panel', swap: 'outerHTML'})">
+      {% for broadband in broadbands %}
+        <option value="{{ broadband.id }}"{% if selected_broadband and broadband.id == selected_broadband.id %} selected{% endif %}>{{ broadband.asset_code }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  {% if timeline %}
+    {% include "dashboard/timeline.html" %}
+  {% else %}
+    <section id="timeline-panel" class="timeline-panel"><p>暂无启用宽带。</p></section>
+  {% endif %}
+  <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+{% endblock %}
