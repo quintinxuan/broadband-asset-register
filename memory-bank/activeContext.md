@@ -12,4 +12,6 @@
 
 最近功能分支提交：`5a04d94 fix: require clean allocation transaction`。
 
-2026-07-19 Task 5 已完成：分配服务禁止同一宽带的时间重叠；直播间仅允许一条同时生效的主线路但允许多个备线路；转移在一个事务内关闭旧记录、创建新记录、创建转移和审计事件。完整性复核追加 SQLite `BEGIN IMMEDIATE` 写入序列化和目标部门存在/启用校验，并拒绝含无关未提交写入的 SQLite 会话。验证：聚焦 11 passed；完整测试 38 passed。下一步：Task 6 直播间网络看板。
+2026-07-19 Task 5 已完成：分配服务禁止同一宽带的时间重叠；直播间仅允许一条同时生效的主线路但允许多个备线路；转移在一个事务内关闭旧记录、创建新记录、创建转移和审计事件。完整性复核追加 SQLite `BEGIN IMMEDIATE` 写入序列化和目标部门存在/启用校验，并拒绝含无关未提交写入的 SQLite 会话。验证：聚焦 11 passed；完整测试 38 passed。
+
+2026-07-19 Task 6 已完成：提交 `4316dcd feat: add live room network dashboard`，增加已认证看板及 `/api/broadbands/{id}/timeline`。看板展示按时间顺序的分配片段、当前房间、线路角色和近 30 天转移次数；冲突告警由 SQL 时间重叠完整性查询驱动。选择宽带时 HTMX 只替换 `#timeline-panel`。不会查询或渲染宽带密码。验证：看板与根页认证聚焦测试 6 passed；完整测试 42 passed。下一步：Task 7 导出、备份和 NAS 打包。
