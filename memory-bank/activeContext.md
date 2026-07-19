@@ -2,8 +2,12 @@
 
 日期：2026-07-19
 
-已完成：业务方案、看板交互草图、核心规则、飞牛 NAS 部署方案及管理员远程访问方案均已获确认；设计文档已修订，等待用户审阅。
+已完成：业务方案、看板交互草图、核心规则、飞牛 NAS 部署方案及管理员远程访问方案均已获确认；设计与实施计划已审阅通过。应用开发正在隔离分支 `feature/broadband-asset-register` 上进行。
 
-下一步：用户审阅设计文档后，编写实施计划；计划获确认后初始化应用代码、Docker Compose、测试和部署文档。
+已验证实现：FastAPI 健康检查、SQLite/Alembic 基础模型与迁移、宽带密码 Fernet 加密、审计事件、Argon2 管理员口令、TOTP、登录失败限流、唯一管理员账户、登录会话基础、退出登录及启用宽带查询服务。当前测试：17 passed（使用 Python 3.12 bundled runtime，pytest 禁用缓存提供器）。
+
+下一步：完成受保护宽带台账页面、新增/编辑/停用、附件校验，再实现原子调换登记、直播间网络看板、报表、备份和 NAS 部署文件。
 
 仓库：git@github.com:quintinxuan/broadband-asset-register.git
+
+最近功能分支提交：`83620e6 feat: list active broadband assets`。
