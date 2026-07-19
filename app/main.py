@@ -9,7 +9,9 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from app.config import get_settings
 from app.db import get_session
+from app.models.admin import Admin
 from app.routers._security import csrf_token, require_csrf
+from app.services.audit import record_audit
 from app.services.auth import LoginRateLimiter, authenticate_admin
 from app.routers import assignments, broadbands, catalog, dashboard, reports
 
@@ -33,6 +35,19 @@ def create_app() -> FastAPI:
     app.include_router(dashboard.router)
     app.include_router(reports.router)
 
+    def audit_login_outcome(
+        session: Session, action: str, username: str, client_ip: str, authenticated_admin: Admin | None = None
+    ) -> None:
+        record_audit(
+            session,
+            action,
+            "login",
+            authenticated_admin.id if authenticated_admin else "login",
+            authenticated_admin.id if authenticated_admin else "anonymous",
+            {"username": username, "client_ip": client_ip},
+        )
+        session.commit()
+
     @app.get("/health")
     def health() -> dict[str, str]:
         return {"status": "ok"}
@@ -54,12 +69,15 @@ def create_app() -> FastAPI:
         now = datetime.now(timezone.utc)
         client_ip = request.client.host if request.client else "unknown"
         if limiter.is_blocked(client_ip, username, now):
+            audit_login_outcome(session, "auth.login.rate_limited", username, client_ip)
             return RedirectResponse("/login", status_code=303)
         admin = authenticate_admin(session, username, password, code)
         if admin is None:
             limiter.record_failure(client_ip, username, now)
+            audit_login_outcome(session, "auth.login.failure", username, client_ip)
             return RedirectResponse("/login", status_code=303)
         request.session["admin_id"] = admin.id
+        audit_login_outcome(session, "auth.login.success", username, client_ip, admin)
         return RedirectResponse("/", status_code=303)
 
     @app.post("/logout")

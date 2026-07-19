@@ -66,3 +66,10 @@
 - Current-assignment CSV/XLSX reports now query the assignment effective at the supplied report instant, so a future scheduled transfer does not become current early.
 - A common CSV/XLSX cell transformation prefixes user-controlled text beginning `=`, `+`, `-`, or `@` with an apostrophe. Password-safe explicit export selects remain unchanged.
 - TDD evidence: the two new tests first failed (`2 failed, 3 passed`) because exports lacked a report-time parameter and emitted formula-prefixed values unchanged. Verification after the minimal fix: focused 5 passed; full suite 67 passed; `git diff --check` passed.
+
+## 2026-07-19 (Production remediation Task 4)
+
+- The private Compose network is now explicitly `172.28.0.0/24`. Uvicorn accepts proxy headers only from that network, and Caddy first removes public-client `X-Forwarded-*` values before reconstructing them from the direct peer.
+- Successful, failed, and rate-limited login attempts write separate audit actions. Metadata is restricted to username and client IP; passwords and TOTP values are not supplied to the audit service.
+- Production configuration fails closed for placeholder/weak session secrets and invalid Fernet encryption keys. `.env.example` selects production mode and `deploy/README.md` contains exact random-secret generation commands.
+- TDD: focused RED observed 5 failures; the final focused suite passed 6 tests. Full verification: `73 passed in 5.92s`; `git diff --check` passed. `docker compose config` cannot run locally because Docker CLI is absent, so Compose rendering remains a NAS check.
