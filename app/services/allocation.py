@@ -5,6 +5,7 @@ from datetime import datetime
 from typing import Iterator
 
 from sqlalchemy import or_, select
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from app.models.allocation import Assignment, LineRole, Transfer
@@ -20,15 +21,26 @@ class PrimaryLineConflict(Exception):
     """Raised when a live room would have more than one active primary line."""
 
 
+class AllocationTransactionError(RuntimeError):
+    """Raised when SQLite cannot safely acquire the allocation write lock."""
+
+
 @contextmanager
 def _transaction(session: Session) -> Iterator[None]:
-    """Use the caller's transaction when present without leaking partial mutations."""
+    """Use the caller's transaction without allowing an unsafe SQLite write upgrade."""
     current_transaction = session.get_transaction()
     if session.get_bind().dialect.name == "sqlite" and (
         "allocation_immediate_transaction" not in session.info
         or session.info["allocation_immediate_transaction"] is not current_transaction
     ):
-        session.connection().exec_driver_sql("BEGIN IMMEDIATE")
+        try:
+            session.connection().exec_driver_sql("BEGIN IMMEDIATE")
+        except OperationalError as error:
+            if "cannot start a transaction within a transaction" in str(error).lower():
+                raise AllocationTransactionError(
+                    "Allocation writes require a clean SQLite transaction; commit or rollback unrelated writes first"
+                ) from error
+            raise
         session.info["allocation_immediate_transaction"] = session.get_transaction()
     transaction = session.begin_nested() if session.in_transaction() else session.begin()
     with transaction:
@@ -118,7 +130,7 @@ def create_assignment(
     starts_at: datetime,
     ends_at: datetime | None,
 ) -> Assignment:
-    """Create immutable assignment history after checking all overlapping intervals."""
+    """Create immutable history; SQLite callers must commit unrelated writes first."""
     resolved_role = _line_role(line_role)
     with _transaction(session):
         _validate_assignment(session, broadband_id, room_id, department_id, resolved_role, starts_at, ends_at)
@@ -145,7 +157,7 @@ def transfer_broadband(
     reason: str,
     actor_id: str,
 ) -> Transfer:
-    """Atomically end the current assignment and create its replacement history."""
+    """Atomically transfer history; SQLite callers must commit unrelated writes first."""
     resolved_role = _line_role(line_role)
     with _transaction(session):
         active_assignments = list(

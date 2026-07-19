@@ -119,6 +119,20 @@ def test_assignment_rejects_inactive_department_without_creating_row(
     assert len(list(session.scalars(select(Assignment)))) == 0
 
 
+def test_assignment_rejects_unrelated_open_sqlite_write_transaction(
+    session: Session, inventory: tuple[Broadband, Department, Room, Room]
+) -> None:
+    broadband, department, live_room, _ = inventory
+    session.add(Broadband(asset_code="BB-002"))
+    session.flush()
+
+    with pytest.raises(RuntimeError, match="Allocation writes require a clean SQLite transaction"):
+        create_assignment(session, broadband.id, live_room.id, department.id, "primary", dt(1), None)
+
+    assert len(list(session.scalars(select(Assignment)))) == 0
+    session.rollback()
+
+
 def test_sqlite_assignment_write_starts_immediate_transaction(tmp_path) -> None:
     engine = create_engine(f"sqlite:///{tmp_path / 'allocation.db'}", connect_args={"timeout": 0.05})
     Base.metadata.create_all(engine)
