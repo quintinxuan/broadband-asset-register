@@ -73,3 +73,8 @@
 - Successful, failed, and rate-limited login attempts write separate audit actions. Metadata is restricted to username and client IP; passwords and TOTP values are not supplied to the audit service.
 - Production configuration fails closed for placeholder/weak session secrets and invalid Fernet encryption keys. `.env.example` selects production mode and `deploy/README.md` contains exact random-secret generation commands.
 - TDD: focused RED observed 5 failures; the final focused suite passed 6 tests. Full verification: `73 passed in 5.92s`; `git diff --check` passed. `docker compose config` cannot run locally because Docker CLI is absent, so Compose rendering remains a NAS check.
+
+## 2026-07-19 (Production remediation Task 4 P2, `6a95bc7`)
+
+- Review identified that all non-production modes bypassed secret checks. The only allowed bypass is now `APP_ENV=test`; development and production require the same non-placeholder, non-repeating session secret and valid Fernet key.
+- TDD: new development-mode regressions first returned `2 failed, 7 passed`; after the minimal condition change, focused tests passed `9` and the full suite passed `76`. `git diff --check` passed.
