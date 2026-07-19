@@ -1,5 +1,11 @@
 # 进度记录
 
+## 2026-07-19（Task 5 完整性复核）
+
+- 已提交 `4d1ca4c fix: serialize broadband allocation writes`：SQLite 分配写入在校验前执行 `BEGIN IMMEDIATE`；缺失或停用的目标部门会在写入前被拒绝。
+- 并发回归测试验证第二写者无法取得立即事务锁，并验证会话提交后再次写入会重新获得锁；转移审计失败后的回滚也已覆盖。
+- 验证：聚焦 10 passed，完整测试 37 passed。
+
 ## 2026-07-19（Task 5）
 
 - 已提交 `c518f7b feat: record safe broadband transfers`：实现原子宽带转移、重叠分配校验、直播间主线校验和受保护的转移表单。

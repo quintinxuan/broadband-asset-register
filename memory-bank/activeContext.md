@@ -10,6 +10,6 @@
 
 仓库：git@github.com:quintinxuan/broadband-asset-register.git
 
-最近功能分支提交：`c518f7b feat: record safe broadband transfers`。
+最近功能分支提交：`4d1ca4c fix: serialize broadband allocation writes`。
 
-2026-07-19 Task 5 已完成：分配服务禁止同一宽带的时间重叠；直播间仅允许一条同时生效的主线路但允许多个备线路；转移在一个事务内关闭旧记录、创建新记录、创建转移和审计事件。验证：聚焦 6 passed；完整测试 33 passed。下一步：Task 6 直播间网络看板。
+2026-07-19 Task 5 已完成：分配服务禁止同一宽带的时间重叠；直播间仅允许一条同时生效的主线路但允许多个备线路；转移在一个事务内关闭旧记录、创建新记录、创建转移和审计事件。完整性复核追加 SQLite `BEGIN IMMEDIATE` 写入序列化和目标部门存在/启用校验。验证：聚焦 10 passed；完整测试 37 passed。下一步：Task 6 直播间网络看板。
