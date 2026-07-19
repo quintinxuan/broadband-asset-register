@@ -2,7 +2,7 @@ from datetime import datetime
 from enum import StrEnum
 
 from sqlalchemy import DateTime, Enum, ForeignKey, String, Text
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampedModel
 
@@ -33,3 +33,6 @@ class Transfer(TimestampedModel, Base):
     reason: Mapped[str] = mapped_column(Text)
     occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     operator_id: Mapped[str] = mapped_column(String(36))
+
+    old_assignment: Mapped[Assignment | None] = relationship(foreign_keys=[old_assignment_id])
+    new_assignment: Mapped[Assignment] = relationship(foreign_keys=[new_assignment_id])

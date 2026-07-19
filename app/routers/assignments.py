@@ -1,0 +1,80 @@
+from datetime import datetime
+from pathlib import Path
+
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi.responses import RedirectResponse
+from fastapi.templating import Jinja2Templates
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.db import get_session
+from app.models.broadband import Broadband
+from app.models.catalog import Department, Room
+from app.routers._security import csrf_token, require_csrf
+from app.services.allocation import AllocationConflict, PrimaryLineConflict, transfer_broadband
+from app.services.auth import require_admin
+
+router = APIRouter()
+templates = Jinja2Templates(directory=Path(__file__).resolve().parents[1] / "templates")
+
+
+def _broadband_or_404(session: Session, broadband_id: str) -> Broadband:
+    broadband = session.get(Broadband, broadband_id)
+    if broadband is None:
+        raise HTTPException(status_code=404, detail="Broadband not found")
+    return broadband
+
+
+@router.get("/broadbands/{broadband_id}/transfer")
+def transfer_form(
+    broadband_id: str, request: Request, session: Session = Depends(get_session), _admin=Depends(require_admin)
+):
+    return templates.TemplateResponse(
+        request,
+        "assignments/transfer.html",
+        {
+            "broadband": _broadband_or_404(session, broadband_id),
+            "rooms": list(session.scalars(select(Room).where(Room.is_active.is_(True)).order_by(Room.name))),
+            "departments": list(
+                session.scalars(select(Department).where(Department.is_active.is_(True)).order_by(Department.name))
+            ),
+            "now": datetime.now().strftime("%Y-%m-%dT%H:%M"),
+            "csrf_token": csrf_token(request),
+        },
+    )
+
+
+@router.post("/broadbands/{broadband_id}/transfer")
+def transfer_submit(
+    broadband_id: str,
+    request: Request,
+    csrf_token_value: str = Form("", alias="csrf_token"),
+    target_room_id: str = Form(),
+    target_department_id: str = Form(),
+    line_role: str = Form(),
+    occurred_at: datetime = Form(),
+    reason: str = Form(),
+    session: Session = Depends(get_session),
+    admin=Depends(require_admin),
+) -> RedirectResponse:
+    require_csrf(request, csrf_token_value)
+    _broadband_or_404(session, broadband_id)
+    try:
+        transfer_broadband(
+            session,
+            broadband_id,
+            target_room_id,
+            target_department_id,
+            line_role,
+            occurred_at,
+            reason,
+            admin.id,
+        )
+        session.commit()
+    except (AllocationConflict, PrimaryLineConflict) as error:
+        session.rollback()
+        raise HTTPException(status_code=409, detail=str(error)) from error
+    except ValueError as error:
+        session.rollback()
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    return RedirectResponse("/broadbands", status_code=303)
