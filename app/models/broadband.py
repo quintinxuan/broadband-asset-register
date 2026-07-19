@@ -1,5 +1,5 @@
 from sqlalchemy import Boolean, Integer, String, Text
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampedModel
 
@@ -16,3 +16,4 @@ class Broadband(TimestampedModel, Base):
     encrypted_password: Mapped[str | None] = mapped_column(Text, nullable=True)
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    attachments: Mapped[list["BroadbandAttachment"]] = relationship(back_populates="broadband")

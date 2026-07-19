@@ -2,10 +2,12 @@ from collections import defaultdict
 from datetime import datetime, timedelta
 
 import pyotp
+from fastapi import Depends, HTTPException, Request
 from pwdlib import PasswordHash
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.db import get_session
 from app.models.admin import Admin
 
 password_hash = PasswordHash.recommended()
@@ -34,6 +36,14 @@ def authenticate_admin(session: Session, username: str, password: str, code: str
     if admin is None or not verify_password(password, admin.password_hash):
         return None
     return admin if verify_totp(admin.totp_secret, code) else None
+
+
+def require_admin(request: Request, session: Session = Depends(get_session)) -> Admin:
+    admin_id = request.session.get("admin_id")
+    admin = session.get(Admin, admin_id) if admin_id else None
+    if admin is None:
+        raise HTTPException(status_code=401, detail="Administrator authentication required")
+    return admin
 
 
 class LoginRateLimiter:

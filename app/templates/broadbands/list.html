@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+  <section class="page-heading">
+    <h1>宽带台账</h1>
+    <a class="button" href="/broadbands/new">新增宽带</a>
+  </section>
+  <table>
+    <thead><tr><th>资产编号</th><th>运营商</th><th>密码</th><th>操作</th></tr></thead>
+    <tbody>
+      {% for broadband in broadbands %}
+        <tr>
+          <td>{{ broadband.asset_code }}</td>
+          <td>{{ broadband.carrier or "-" }}</td>
+          <td>{{ broadband.password or "-" }}</td>
+          <td>
+            <a href="/broadbands/{{ broadband.id }}/edit">编辑</a>
+            <form class="inline" action="/broadbands/{{ broadband.id }}/deactivate" method="post">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button type="submit">停用</button>
+            </form>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="4">暂无启用宽带</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endblock %}

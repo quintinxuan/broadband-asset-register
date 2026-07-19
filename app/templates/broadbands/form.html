@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+  {% set editing = broadband is not none %}
+  <h1>{{ "编辑宽带" if editing else "新增宽带" }}</h1>
+  <form method="post" enctype="multipart/form-data" action="{{ '/broadbands/' ~ broadband.id ~ '/edit' if editing else '/broadbands' }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>资产编号 <input name="asset_code" required value="{{ broadband.asset_code if editing else '' }}"></label>
+    <label>宽带账号 <input name="account" value="{{ broadband.account if editing and broadband.account else '' }}"></label>
+    <label>绑定人 <input name="bound_name" value="{{ broadband.bound_name if editing and broadband.bound_name else '' }}"></label>
+    <label>绑定电话 <input name="bound_phone" value="{{ broadband.bound_phone if editing and broadband.bound_phone else '' }}"></label>
+    <label>月租（分） <input name="monthly_fee_cents" inputmode="numeric" value="{{ broadband.monthly_fee_cents if editing and broadband.monthly_fee_cents is not none else '' }}"></label>
+    <label>运营商 <input name="carrier" value="{{ broadband.carrier if editing and broadband.carrier else '' }}"></label>
+    <label>宽带密码 <input name="password" type="password" autocomplete="new-password"></label>
+    <label>凭证图片（JPEG、PNG 或 WebP，最大 10 MiB）<input name="attachment" type="file" accept="image/jpeg,image/png,image/webp"></label>
+    <label>备注 <textarea name="note">{{ broadband.note if editing and broadband.note else '' }}</textarea></label>
+    <button type="submit">保存</button>
+  </form>
+{% endblock %}

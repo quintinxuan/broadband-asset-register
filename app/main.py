@@ -2,12 +2,14 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi import Depends, FastAPI, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.config import get_settings
 from app.db import get_session
 from app.services.auth import LoginRateLimiter, authenticate_admin
+from app.routers import broadbands, catalog
 
 
 def create_app() -> FastAPI:
@@ -21,6 +23,9 @@ def create_app() -> FastAPI:
         https_only=True,
         same_site="lax",
     )
+    app.mount("/static", StaticFiles(directory="app/static"), name="static")
+    app.include_router(broadbands.router)
+    app.include_router(catalog.router)
 
     @app.get("/health")
     def health() -> dict[str, str]:

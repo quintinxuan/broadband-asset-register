@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>宽带资产登记</title>
+    <link rel="stylesheet" href="/static/app.css">
+  </head>
+  <body>
+    <header class="site-header">
+      <a href="/broadbands">宽带台账</a>
+      <a href="/rooms">直播间</a>
+      <form action="/logout" method="post"><button type="submit">退出</button></form>
+    </header>
+    <main>{% block content %}{% endblock %}</main>
+  </body>
+</html>
