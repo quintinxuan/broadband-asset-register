@@ -53,3 +53,10 @@
 - Added a migration-first Docker entrypoint, an interactive one-time administrator bootstrap CLI, and a CSRF-protected login form. The bootstrap command never accepts a password argument or prints the password; it emits only TOTP enrollment data after successful initialization.
 - Added the empty-database Alembic regression test. It initially reproduced a migration graph issue where `0001` used full metadata and pre-created the later `admins` table; `0001` now creates only its own historical tables.
 - Verification: focused startup/bootstrap suite 4 passed; complete suite 58 passed; `git diff --check` passed. Docker CLI is unavailable locally, so the NAS must still run `docker compose config` and an empty-volume bootstrap/login smoke test.
+
+## 2026-07-19 (Production remediation Task 2)
+
+- Commit `209ef5c fix: complete catalog and preserve active assignments` adds authenticated, CSRF-protected department management with a creation audit event. The catalog has a visible navigation link.
+- Broadband-list actions now link to transfer and attachment management and submit the existing audited CSRF-protected reveal route; credentials remain masked in the rendered list.
+- Deactivation rejects an assignment effective at `now` and leaves the asset, immutable assignment history, and audit log unchanged. Allocation validation rejects missing or inactive broadband assets and rooms, alongside the pre-existing active-department check.
+- Verification: focused `tests/test_broadbands.py tests/test_allocation_service.py tests/test_transfers.py` 27 passed; full suite 65 passed; `git diff --check` passed.
