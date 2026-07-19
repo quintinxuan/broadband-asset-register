@@ -21,8 +21,8 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 
     @model_validator(mode="after")
-    def validate_production_secrets(self) -> "Settings":
-        if self.app_env != "production":
+    def validate_runtime_secrets(self) -> "Settings":
+        if self.app_env == "test":
             return self
 
         normalized_secret = self.secret_key.strip().lower()

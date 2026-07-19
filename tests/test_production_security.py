@@ -123,3 +123,27 @@ def test_production_settings_accept_generated_secrets() -> None:
     )
 
     assert settings.app_env == "production"
+
+
+@pytest.mark.parametrize(
+    ("secret_key", "password_encryption_key"),
+    [
+        ("change-me-before-deployment", Fernet.generate_key().decode()),
+        (secrets.token_urlsafe(48), "not-a-fernet-key"),
+    ],
+)
+def test_development_settings_reject_placeholder_or_invalid_secrets(
+    secret_key: str, password_encryption_key: str
+) -> None:
+    with pytest.raises(ValidationError, match="secret_key|password_encryption_key"):
+        Settings(app_env="development", secret_key=secret_key, password_encryption_key=password_encryption_key)
+
+
+def test_test_settings_allow_test_specific_secrets() -> None:
+    settings = Settings(
+        app_env="test",
+        secret_key="test-only-secret",
+        password_encryption_key="test-only-key",
+    )
+
+    assert settings.app_env == "test"
