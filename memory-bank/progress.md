@@ -60,3 +60,9 @@
 - Broadband-list actions now link to transfer and attachment management and submit the existing audited CSRF-protected reveal route; credentials remain masked in the rendered list.
 - Deactivation rejects an assignment effective at `now` and leaves the asset, immutable assignment history, and audit log unchanged. Allocation validation rejects missing or inactive broadband assets and rooms, alongside the pre-existing active-department check.
 - Verification: focused `tests/test_broadbands.py tests/test_allocation_service.py tests/test_transfers.py` 27 passed; full suite 65 passed; `git diff --check` passed.
+
+## 2026-07-19 (Production remediation Task 3)
+
+- Current-assignment CSV/XLSX reports now query the assignment effective at the supplied report instant, so a future scheduled transfer does not become current early.
+- A common CSV/XLSX cell transformation prefixes user-controlled text beginning `=`, `+`, `-`, or `@` with an apostrophe. Password-safe explicit export selects remain unchanged.
+- TDD evidence: the two new tests first failed (`2 failed, 3 passed`) because exports lacked a report-time parameter and emitted formula-prefixed values unchanged. Verification after the minimal fix: focused 5 passed; full suite 67 passed; `git diff --check` passed.

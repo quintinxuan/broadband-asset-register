@@ -1,5 +1,6 @@
+import csv
 from datetime import datetime
-from io import BytesIO
+from io import BytesIO, StringIO
 
 from openpyxl import load_workbook
 import pytest
@@ -12,6 +13,7 @@ from app.models.base import Base
 from app.models.broadband import Broadband
 from app.models.catalog import Department, Room, RoomType
 from app.services.exports import (
+    export_assignments_csv,
     export_assignments_xlsx,
     export_monthly_fees_csv,
     export_monthly_fees_xlsx,
@@ -78,6 +80,10 @@ def _worksheet_values(content: bytes) -> list[object]:
     return [cell.value for row in workbook.active.iter_rows() for cell in row]
 
 
+def _csv_values(content: bytes) -> list[str]:
+    return [value for row in csv.reader(StringIO(content.decode("utf-8"))) for value in row]
+
+
 def test_default_xlsx_export_excludes_password(session: Session, report_data: Broadband, monkeypatch: pytest.MonkeyPatch) -> None:
     def fail_if_decrypted(*args: object, **kwargs: object) -> None:
         raise AssertionError("default export must not decrypt a broadband password")
@@ -90,6 +96,35 @@ def test_default_xlsx_export_excludes_password(session: Session, report_data: Br
     assert "宽带密码" not in values
     assert report_data.asset_code in values
     assert "306" in values
+
+
+def test_assignment_exports_use_assignments_effective_at_requested_time(
+    session: Session, report_data: Broadband
+) -> None:
+    report_time = datetime(2026, 7, 5)
+
+    csv_values = _csv_values(export_assignments_csv(session, now=report_time))
+    workbook_values = _worksheet_values(export_assignments_xlsx(session, now=report_time))
+
+    assert "305" in csv_values
+    assert "306" not in csv_values
+    assert "305" in workbook_values
+    assert "306" not in workbook_values
+
+
+def test_csv_and_xlsx_exports_escape_spreadsheet_formula_prefixes(session: Session, report_data: Broadband) -> None:
+    report_data.asset_code = "=ASSET()"
+    report_data.account = "+account"
+    report_data.carrier = "-carrier"
+    report_data.bound_name = "@owner"
+    session.commit()
+
+    csv_values = _csv_values(export_monthly_fees_csv(session))
+    workbook_values = _worksheet_values(export_monthly_fees_xlsx(session))
+
+    for value in ("'=ASSET()", "'+account", "'-carrier", "'@owner"):
+        assert value in csv_values
+        assert value in workbook_values
 
 
 def test_transfer_history_csv_and_xlsx_include_transfer_fields(session: Session, report_data: Broadband) -> None:
