@@ -5,7 +5,10 @@ import time
 from pathlib import Path
 from zipfile import ZipFile
 
+import pytest
+
 from app.config import Settings
+from app.services import backups
 from app.services.backups import create_backup
 
 
@@ -59,3 +62,52 @@ def test_backup_prunes_archives_older_than_thirty_days(tmp_path: Path) -> None:
 
     assert not expired_archive.exists()
     assert len(list(backups_dir.glob("backup-*.zip"))) == 1
+
+
+def test_backup_builds_zip_in_a_temporary_file_before_publishing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    database_path = tmp_path / "broadband.db"
+    sqlite3.connect(database_path).close()
+    settings = Settings(
+        database_url=f"sqlite:///{database_path.as_posix()}",
+        uploads_dir=tmp_path / "uploads",
+        backups_dir=tmp_path / "backups",
+    )
+    opened_archives: list[Path] = []
+
+    class RecordingZipFile(ZipFile):
+        def __init__(self, file: str | Path, *args: object, **kwargs: object) -> None:
+            opened_archives.append(Path(file))
+            super().__init__(file, *args, **kwargs)
+
+    monkeypatch.setattr(backups, "ZipFile", RecordingZipFile)
+
+    archive_path = create_backup(settings)
+
+    assert len(opened_archives) == 1
+    assert opened_archives[0] != archive_path
+    assert opened_archives[0].parent == archive_path.parent
+    assert not opened_archives[0].exists()
+    assert archive_path.is_file()
+
+
+def test_backup_failure_does_not_publish_a_partial_archive(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    database_path = tmp_path / "broadband.db"
+    sqlite3.connect(database_path).close()
+    backups_dir = tmp_path / "backups"
+    settings = Settings(
+        database_url=f"sqlite:///{database_path.as_posix()}",
+        uploads_dir=tmp_path / "uploads",
+        backups_dir=backups_dir,
+    )
+
+    class FailingZipFile(ZipFile):
+        def writestr(self, *args: object, **kwargs: object) -> None:
+            raise RuntimeError("simulated archive write failure")
+
+    monkeypatch.setattr(backups, "ZipFile", FailingZipFile)
+
+    with pytest.raises(RuntimeError, match="simulated archive write failure"):
+        create_backup(settings)
+
+    assert not list(backups_dir.glob("backup-*.zip"))
+    assert not list(backups_dir.glob("*.tmp"))

@@ -61,12 +61,20 @@ def create_backup(settings: Settings) -> Path:
         timestamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
         archive_path = backups_dir / f"backup-{timestamp}.zip"
         manifest = {"attachments": _attachment_manifest(settings.uploads_dir)}
-        with ZipFile(archive_path, "w", compression=ZIP_DEFLATED) as archive:
-            archive.write(temporary_database, "database.sqlite3")
-            archive.writestr("uploads-manifest.json", json.dumps(manifest, ensure_ascii=False, indent=2))
-            for attachment in manifest["attachments"]:
-                relative_path = Path(str(attachment["path"]))
-                archive.write(settings.uploads_dir / relative_path, f"uploads/{relative_path.as_posix()}")
+        descriptor, temporary_name = tempfile.mkstemp(prefix=".backup-", suffix=".zip.tmp", dir=backups_dir)
+        os.close(descriptor)
+        temporary_archive = Path(temporary_name)
+        try:
+            with ZipFile(temporary_archive, "w", compression=ZIP_DEFLATED) as archive:
+                archive.write(temporary_database, "database.sqlite3")
+                archive.writestr("uploads-manifest.json", json.dumps(manifest, ensure_ascii=False, indent=2))
+                for attachment in manifest["attachments"]:
+                    relative_path = Path(str(attachment["path"]))
+                    archive.write(settings.uploads_dir / relative_path, f"uploads/{relative_path.as_posix()}")
+            temporary_archive.replace(archive_path)
+        except Exception:
+            temporary_archive.unlink(missing_ok=True)
+            raise
         _prune_old_archives(backups_dir)
         return archive_path
     finally:

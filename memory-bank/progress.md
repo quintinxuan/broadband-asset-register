@@ -44,3 +44,6 @@
 ## 2026-07-19 (Task 7)
 
 - Completed password-safe reports, recoverable SQLite-and-uploads ZIP backups with 30-day pruning, Caddy HTTPS packaging, and NAS operations documentation. TDD: RED import failures observed; focused suite 9 passed; full suite 51 passed. Docker Compose config was attempted but blocked by missing local Docker CLI; validate on NAS.
+## 2026-07-19 (Task 7 P1 follow-up)
+
+- Fixed backup archive publication: build each ZIP in `backups/` as a temporary file, close it, atomically replace the dated final archive, and clean temporary ZIPs if writing fails. Review regression: RED 2 failed/2 passed; GREEN backup tests 4 passed and full suite 53 passed. Commit pending.
