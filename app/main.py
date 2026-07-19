@@ -24,6 +24,11 @@ def create_app() -> FastAPI:
     def login_page() -> str:
         return "<h1>管理员登录</h1>"
 
+    @app.post("/logout")
+    def logout(request: Request) -> RedirectResponse:
+        request.session.clear()
+        return RedirectResponse("/login", status_code=303)
+
     @app.get("/")
     def dashboard(request: Request):
         if not request.session.get("admin_id"):
