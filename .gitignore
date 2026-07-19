@@ -1,9 +1,9 @@
 .env
 .superpowers/
+.worktrees/
 data/
 uploads/
 backups/
 __pycache__/
 node_modules/
 dist/
-
