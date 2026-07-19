@@ -3,6 +3,10 @@ from datetime import datetime, timedelta
 
 import pyotp
 from pwdlib import PasswordHash
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.models.admin import Admin
 
 password_hash = PasswordHash.recommended()
 
@@ -17,6 +21,19 @@ def verify_password(value: str, stored_hash: str) -> bool:
 
 def verify_totp(secret: str, code: str) -> bool:
     return pyotp.TOTP(secret).verify(code, valid_window=1)
+
+
+def create_admin(session: Session, username: str, password: str) -> Admin:
+    admin = Admin(username=username, password_hash=hash_password(password), totp_secret=pyotp.random_base32())
+    session.add(admin)
+    return admin
+
+
+def authenticate_admin(session: Session, username: str, password: str, code: str) -> Admin | None:
+    admin = session.scalar(select(Admin).where(Admin.username == username))
+    if admin is None or not verify_password(password, admin.password_hash):
+        return None
+    return admin if verify_totp(admin.totp_secret, code) else None
 
 
 class LoginRateLimiter:
