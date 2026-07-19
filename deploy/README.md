@@ -25,6 +25,8 @@ docker compose up -d --build
 
 Caddy is the only published container port and proxies HTTPS to `app:8000` over the dedicated `172.28.0.0/24` Docker network. Uvicorn trusts forwarded headers only from that network, and Caddy replaces any client-supplied forwarded headers with the direct peer address. Confirm the certificate validates from a network outside the LAN (for example, a mobile connection) and that the browser shows a valid certificate for `DOMAIN`.
 
+The administration dashboard bundles its pinned HTMX runtime in `app/static/vendor/`; it does not require a browser-side CDN request. Application responses set a self-only Content Security Policy, so keep any future dashboard scripts and styles in the local static assets rather than adding inline code or third-party hosts.
+
 ## Initialize the administrator once
 
 After the stack is healthy, initialize the sole application administrator from an interactive terminal on the NAS. The command prompts twice for a strong password; do not provide a password as a command-line argument. It prints a TOTP provisioning URI for enrollment in an authenticator application, not the password.

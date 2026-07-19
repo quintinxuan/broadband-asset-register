@@ -78,3 +78,11 @@
 
 - Review identified that all non-production modes bypassed secret checks. The only allowed bypass is now `APP_ENV=test`; development and production require the same non-placeholder, non-repeating session secret and valid Fernet key.
 - TDD: new development-mode regressions first returned `2 failed, 7 passed`; after the minimal condition change, focused tests passed `9` and the full suite passed `76`. `git diff --check` passed.
+
+## 2026-07-19 (Production remediation Task 5)
+
+- Dashboard HTMX 2.0.4 is vendored in `app/static/vendor/htmx-2.0.4.min.js` (SHA-384 `1C67F3B687E8B5FB21705EFEF27E382502F6A099A8C150A13D3838F12FA3BD9A33B4F7EFC03EFD382FCB4ED1BA74CA7E`), so the administrative UI makes no browser-side CDN request.
+- A self-only CSP is emitted on application responses. The dynamic dashboard selection handler moved from an inline attribute to a local static script; HTMX eval, response scripts, and injected indicator styles are disabled to remain compatible with the policy.
+- SQLAlchemy now enables `PRAGMA foreign_keys=ON` at each SQLite connection while preserving non-SQLite engine compatibility.
+- TDD: the two initial regressions failed because the page used unpkg and SQLite returned `PRAGMA foreign_keys=0`; focused dashboard/SQLite tests passed `6`, and the complete suite passed `78`. `git diff --check` passed.
+- NAS-only follow-up: run `docker compose config`, empty-data startup with administrator bootstrap/login smoke, and a separate-directory restore rehearsal.

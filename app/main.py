@@ -16,6 +16,12 @@ from app.services.auth import LoginRateLimiter, authenticate_admin
 from app.routers import assignments, broadbands, catalog, dashboard, reports
 
 
+CONTENT_SECURITY_POLICY = (
+    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; "
+    "connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+)
+
+
 def create_app() -> FastAPI:
     app = FastAPI(title="Broadband Asset Register")
     templates = Jinja2Templates(directory="app/templates")
@@ -34,6 +40,12 @@ def create_app() -> FastAPI:
     app.include_router(assignments.router)
     app.include_router(dashboard.router)
     app.include_router(reports.router)
+
+    @app.middleware("http")
+    async def set_content_security_policy(request: Request, call_next):
+        response = await call_next(request)
+        response.headers["Content-Security-Policy"] = CONTENT_SECURITY_POLICY
+        return response
 
     def audit_login_outcome(
         session: Session, action: str, username: str, client_ip: str, authenticated_admin: Admin | None = None

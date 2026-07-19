@@ -139,13 +139,34 @@ def test_dashboard_page_uses_htmx_to_replace_timeline_panel(
 
     assert page.status_code == 200
     assert 'id="timeline-panel"' in page.text
-    assert "htmx.org" in page.text
-    assert "/api/broadbands/" in page.text
+    assert 'src="/static/vendor/htmx-2.0.4.min.js"' in page.text
+    dashboard_script = authenticated_client.get("/static/dashboard.js")
+    assert dashboard_script.status_code == 200
+    assert "/api/broadbands/" in dashboard_script.text
     assert "never-render-this" not in page.text
     assert fragment.status_code == 200
     assert 'id="timeline-panel"' in fragment.text
     assert "306" in fragment.text
     assert "primary" in fragment.text
+
+
+def test_dashboard_uses_a_local_htmx_asset_and_a_strict_content_security_policy(
+    authenticated_client: TestClient, broadband_with_two_transfers: Broadband
+) -> None:
+    response = authenticated_client.get("/")
+
+    assert response.status_code == 200
+    assert 'src="/static/vendor/htmx-2.0.4.min.js"' in response.text
+    assert 'src="/static/dashboard.js"' in response.text
+    assert "onchange=" not in response.text
+    assert "unpkg.com" not in response.text
+    assert response.headers["content-security-policy"] == (
+        "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; "
+        "connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    )
+    asset = authenticated_client.get("/static/vendor/htmx-2.0.4.min.js")
+    assert asset.status_code == 200
+    assert "htmx" in asset.text.lower()
 
 
 def test_timeline_marks_only_overlapping_assignment_history_as_a_conflict(
