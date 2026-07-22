@@ -1,4 +1,3 @@
-from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -11,6 +10,7 @@ from app.db import get_session
 from app.models.broadband import Broadband
 from app.services.auth import require_admin
 from app.services.dashboard import get_broadband_timeline
+from app.services.operational_time import utc_now
 
 router = APIRouter()
 templates = Jinja2Templates(directory=Path(__file__).resolve().parents[1] / "templates")
@@ -33,7 +33,7 @@ def dashboard_page(
     broadbands = list(session.scalars(select(Broadband).where(Broadband.is_active.is_(True)).order_by(Broadband.asset_code)))
     selected_broadband = broadbands[0] if broadbands else None
     timeline = (
-        get_broadband_timeline(session, selected_broadband.id, datetime.now(timezone.utc)) if selected_broadband else None
+        get_broadband_timeline(session, selected_broadband.id, utc_now()) if selected_broadband else None
     )
     return templates.TemplateResponse(
         request,
@@ -50,7 +50,7 @@ def broadband_timeline(
     _admin=Depends(require_admin),
 ):
     _broadband_or_404(session, broadband_id)
-    timeline = get_broadband_timeline(session, broadband_id, datetime.now(timezone.utc))
+    timeline = get_broadband_timeline(session, broadband_id, utc_now())
     if request.headers.get("HX-Request") == "true":
         return templates.TemplateResponse(request, "dashboard/timeline.html", {"timeline": timeline})
     return JSONResponse(timeline.as_dict())

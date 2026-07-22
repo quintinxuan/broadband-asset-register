@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.models.allocation import Assignment, Transfer
 from app.models.catalog import Room
+from app.services.operational_time import assignment_effective_at, format_operator_time, normalize_utc, operator_time
 
 
 @dataclass(frozen=True)
@@ -17,8 +18,8 @@ class TimelineSegment:
 
     def as_dict(self) -> dict[str, str | None]:
         values = asdict(self)
-        values["starts_at"] = self.starts_at.isoformat()
-        values["ends_at"] = self.ends_at.isoformat() if self.ends_at else None
+        values["starts_at"] = format_operator_time(self.starts_at)
+        values["ends_at"] = format_operator_time(self.ends_at) if self.ends_at else None
         return values
 
 
@@ -57,6 +58,7 @@ def _has_overlapping_assignments(session: Session, broadband_id: str) -> bool:
 
 def get_broadband_timeline(session: Session, broadband_id: str, now: datetime) -> BroadbandTimeline:
     """Return non-sensitive assignment history and current integrity status for one broadband."""
+    now = normalize_utc(now)
     rows = list(
         session.execute(
             select(Assignment, Room.name)
@@ -69,8 +71,8 @@ def get_broadband_timeline(session: Session, broadband_id: str, now: datetime) -
         TimelineSegment(
             room=room_name,
             line_role=assignment.line_role.value,
-            starts_at=assignment.starts_at,
-            ends_at=assignment.ends_at,
+            starts_at=operator_time(assignment.starts_at),
+            ends_at=operator_time(assignment.ends_at) if assignment.ends_at else None,
         )
         for assignment, room_name in rows
     ]
@@ -79,8 +81,7 @@ def get_broadband_timeline(session: Session, broadband_id: str, now: datetime) -
         .join(Assignment, Assignment.room_id == Room.id)
         .where(
             Assignment.broadband_id == broadband_id,
-            Assignment.starts_at <= now,
-            or_(Assignment.ends_at.is_(None), Assignment.ends_at > now),
+            *assignment_effective_at(now),
         )
         .order_by(Assignment.starts_at.desc(), Assignment.id.desc())
         .limit(1)

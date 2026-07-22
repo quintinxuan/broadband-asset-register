@@ -39,6 +39,24 @@ This command succeeds only when no administrator exists. Store the TOTP enrollme
 
 ## Daily backup and restore rehearsal
 
-Schedule a daily NAS task to execute `deploy/backup.sh` from the repository root. The script uses the application backup service and exits non-zero if Docker or the backup operation fails. Backups keep 30 days of dated ZIP archives containing a SQLite backup, attachment files, and `uploads-manifest.json`.
+Invoke `deploy/backup.sh` explicitly through POSIX `sh`; this works on NAS schedulers even when the Git checkout preserves the script as mode `100644`. From the repository root, run it once before scheduling it:
+
+```sh
+sh ./deploy/backup.sh
+```
+
+Create a daily NAS scheduled task (or crontab entry) using the absolute script path, for example:
+
+```cron
+0 2 * * * sh /vol1/1000/app_data/broadband-asset-register/deploy/backup.sh >> /vol1/1000/app_data/broadband-asset-register/backups/backup.log 2>&1
+```
+
+The script uses the application backup service and exits non-zero if Docker or the backup operation fails. Backups keep 30 days of dated ZIP archives containing a SQLite backup, attachment files, and `uploads-manifest.json`. After a run, verify the newest archive is readable before treating the schedule as healthy:
+
+```sh
+latest_archive=$(ls -t backups/backup-*.zip | head -n 1)
+unzip -t "$latest_archive"
+unzip -l "$latest_archive" | grep -E 'database.sqlite3|uploads-manifest.json'
+```
 
 Run a restore test before production use and at least quarterly. Extract one archive into a separate directory, inspect the manifest, and open the copied `database.sqlite3` there. Never test restore by overwriting the live `data/` or `uploads/` directories.

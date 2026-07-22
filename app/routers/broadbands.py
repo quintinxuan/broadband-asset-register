@@ -1,11 +1,10 @@
-from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import PlainTextResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
-from sqlalchemy import or_, select
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -19,6 +18,7 @@ from app.services.audit import record_audit
 from app.services.auth import require_admin
 from app.services.broadbands import broadband_list_row, list_active_broadbands
 from app.services.crypto import decrypt_secret, encrypt_secret
+from app.services.operational_time import assignment_effective_at, utc_now
 
 router = APIRouter()
 templates = Jinja2Templates(directory=Path(__file__).resolve().parents[1] / "templates")
@@ -210,12 +210,10 @@ def broadband_deactivate(
 ) -> RedirectResponse:
     require_csrf(request, csrf_token_value)
     broadband = _get_broadband(session, broadband_id)
-    now = datetime.now(timezone.utc)
     effective_assignment = session.scalar(
         select(Assignment.id).where(
             Assignment.broadband_id == broadband.id,
-            Assignment.starts_at <= now,
-            or_(Assignment.ends_at.is_(None), Assignment.ends_at > now),
+            *assignment_effective_at(utc_now()),
         )
     )
     if effective_assignment is not None:

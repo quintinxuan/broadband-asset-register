@@ -12,6 +12,7 @@ from app.models.allocation import Assignment, LineRole, Transfer
 from app.models.broadband import Broadband
 from app.models.catalog import Department, Room, RoomType
 from app.services.audit import record_audit
+from app.services.operational_time import assignment_effective_at, normalize_utc
 
 
 class AllocationConflict(Exception):
@@ -49,6 +50,8 @@ def _transaction(session: Session) -> Iterator[None]:
 
 
 def _overlap_conditions(starts_at: datetime, ends_at: datetime | None) -> list[object]:
+    starts_at = normalize_utc(starts_at)
+    ends_at = normalize_utc(ends_at) if ends_at is not None else None
     conditions: list[object] = [or_(Assignment.ends_at.is_(None), Assignment.ends_at > starts_at)]
     if ends_at is not None:
         conditions.append(Assignment.starts_at < ends_at)
@@ -140,6 +143,8 @@ def create_assignment(
 ) -> Assignment:
     """Create immutable history; SQLite callers must commit unrelated writes first."""
     resolved_role = _line_role(line_role)
+    starts_at = normalize_utc(starts_at)
+    ends_at = normalize_utc(ends_at) if ends_at is not None else None
     with _transaction(session):
         _validate_assignment(session, broadband_id, room_id, department_id, resolved_role, starts_at, ends_at)
         assignment = Assignment(
@@ -167,13 +172,13 @@ def transfer_broadband(
 ) -> Transfer:
     """Atomically transfer history; SQLite callers must commit unrelated writes first."""
     resolved_role = _line_role(line_role)
+    occurred_at = normalize_utc(occurred_at)
     with _transaction(session):
         active_assignments = list(
             session.scalars(
                 select(Assignment).where(
                     Assignment.broadband_id == broadband_id,
-                    Assignment.starts_at <= occurred_at,
-                    or_(Assignment.ends_at.is_(None), Assignment.ends_at > occurred_at),
+                    *assignment_effective_at(occurred_at),
                 )
             )
         )

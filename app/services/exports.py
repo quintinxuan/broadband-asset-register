@@ -6,12 +6,13 @@ from datetime import datetime
 from io import BytesIO, StringIO
 
 from openpyxl import Workbook
-from sqlalchemy import or_, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session, aliased
 
 from app.models.allocation import Assignment, Transfer
 from app.models.broadband import Broadband
 from app.models.catalog import Department, Room
+from app.services.operational_time import assignment_effective_at, format_operator_time, utc_now
 
 
 def _csv_bytes(headers: Sequence[str], rows: Iterable[Sequence[object]]) -> bytes:
@@ -40,15 +41,8 @@ def _spreadsheet_safe_row(row: Sequence[object]) -> list[object]:
     ]
 
 
-def _assignment_effective_at(now: datetime) -> list[object]:
-    return [
-        Assignment.starts_at <= now,
-        or_(Assignment.ends_at.is_(None), Assignment.ends_at > now),
-    ]
-
-
 def _assignment_rows(session: Session, now: datetime | None = None) -> list[tuple[object, ...]]:
-    effective_now = now or datetime.now()
+    effective_now = now or utc_now()
     statement = (
         select(
             Broadband.asset_code,
@@ -64,10 +58,10 @@ def _assignment_rows(session: Session, now: datetime | None = None) -> list[tupl
         .join(Assignment, Assignment.broadband_id == Broadband.id)
         .join(Room, Room.id == Assignment.room_id)
         .join(Department, Department.id == Assignment.department_id)
-        .where(*_assignment_effective_at(effective_now))
+        .where(*assignment_effective_at(effective_now))
         .order_by(Broadband.asset_code)
     )
-    return [tuple(row) for row in session.execute(statement)]
+    return [tuple(row[:-1]) + (format_operator_time(row[-1]),) for row in session.execute(statement)]
 
 
 def _transfer_rows(session: Session) -> list[tuple[object, ...]]:
@@ -94,7 +88,7 @@ def _transfer_rows(session: Session) -> list[tuple[object, ...]]:
         .outerjoin(old_room, old_room.id == old_assignment.room_id)
         .order_by(Transfer.occurred_at.desc())
     )
-    return [tuple(row) for row in session.execute(statement)]
+    return [(format_operator_time(row[0]),) + tuple(row[1:]) for row in session.execute(statement)]
 
 
 def _monthly_fee_rows(session: Session) -> list[tuple[object, ...]]:

@@ -13,6 +13,7 @@ from app.models.catalog import Department, Room
 from app.routers._security import csrf_token, require_csrf
 from app.services.allocation import AllocationConflict, PrimaryLineConflict, transfer_broadband
 from app.services.auth import require_admin
+from app.services.operational_time import operator_datetime_local_value, parse_operator_wall_time, utc_now
 
 router = APIRouter()
 templates = Jinja2Templates(directory=Path(__file__).resolve().parents[1] / "templates")
@@ -38,7 +39,7 @@ def transfer_form(
             "departments": list(
                 session.scalars(select(Department).where(Department.is_active.is_(True)).order_by(Department.name))
             ),
-            "now": datetime.now().strftime("%Y-%m-%dT%H:%M"),
+            "now": operator_datetime_local_value(utc_now()),
             "csrf_token": csrf_token(request),
         },
     )
@@ -66,7 +67,7 @@ def transfer_submit(
             target_room_id,
             target_department_id,
             line_role,
-            occurred_at,
+            parse_operator_wall_time(occurred_at),
             reason,
             admin.id,
         )
