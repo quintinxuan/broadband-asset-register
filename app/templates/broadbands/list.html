@@ -15,7 +15,7 @@
         <tr>
           <td>{{ broadband.asset_code }}</td>
           <td>{{ broadband.carrier or "-" }}</td>
-          <td>{{ broadband.password or "-" }}</td>
+          <td>{{ "••••••••" if broadband.has_password else "-" }}</td>
           <td>
             <a href="/broadbands/{{ broadband.id }}/edit">编辑</a>
             <a href="/broadbands/{{ broadband.id }}/edit">附件管理</a>

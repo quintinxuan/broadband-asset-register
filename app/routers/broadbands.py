@@ -16,7 +16,7 @@ from app.models.broadband import Broadband
 from app.routers._security import csrf_token, require_csrf
 from app.services.audit import record_audit
 from app.services.auth import require_admin
-from app.services.broadbands import broadband_list_row, list_active_broadbands
+from app.services.broadbands import list_active_broadbands
 from app.services.crypto import decrypt_secret, encrypt_secret
 from app.services.operational_time import assignment_effective_at, utc_now
 
@@ -121,7 +121,7 @@ def broadband_list(
         request,
         "broadbands/list.html",
         {
-            "broadbands": [broadband_list_row(item) | {"id": item.id} for item in list_active_broadbands(session, query)],
+            "broadbands": list_active_broadbands(session, query),
             "csrf_token": csrf_token(request),
             "query": query,
         },
