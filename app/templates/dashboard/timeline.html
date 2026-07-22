@@ -1,0 +1,21 @@
+<section id="timeline-panel" class="timeline-panel">
+  {% if timeline.has_conflict %}
+    <p class="conflict-warning" role="alert">检测到重叠的宽带分配记录，请核对历史数据。</p>
+  {% endif %}
+  <dl class="timeline-summary">
+    <div><dt>当前直播间</dt><dd>{{ timeline.current_room or "未分配" }}</dd></div>
+    <div><dt>近 30 天调换</dt><dd>{{ timeline.recent_transfer_count }} 次</dd></div>
+  </dl>
+  <ol class="timeline">
+    {% for segment in timeline.segments %}
+      <li>
+        <strong>{{ segment.room }}</strong>
+        <span class="line-role">{{ segment.line_role }}</span>
+        <time>{{ segment.starts_at.isoformat() }}</time>
+        {% if segment.ends_at %}<span>至 {{ segment.ends_at.isoformat() }}</span>{% else %}<span>当前</span>{% endif %}
+      </li>
+    {% else %}
+      <li>暂无分配记录。</li>
+    {% endfor %}
+  </ol>
+</section>

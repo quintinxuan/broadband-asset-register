@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>宽带资产登记</title>
+    <link rel="stylesheet" href="/static/app.css">
+  </head>
+  <body>
+    <header class="site-header">
+      <a href="/transfer-history">转移历史</a>
+      <a href="/broadbands">宽带台账</a>
+      <a href="/rooms">直播间</a>
+      <a href="/assignments">宽带分配</a>
+      <a href="/audit-events">审计记录</a>
+      <form action="/logout" method="post"><button type="submit">退出</button></form>
+      <a href="/departments">部门</a>
+    </header>
+    <main>{% block content %}{% endblock %}</main>
+  </body>
+</html>

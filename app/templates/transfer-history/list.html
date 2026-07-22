@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+  <section class="page-heading">
+    <h1>转移历史</h1>
+  </section>
+  <p>显示最近 100 条宽带分配转移记录。</p>
+  <table>
+    <thead><tr><th>时间</th><th>资产编码</th><th>原直播间</th><th>目标直播间</th><th>目标线路角色</th><th>原因</th></tr></thead>
+    <tbody>
+      {% for transfer in transfers %}
+        <tr>
+          <td>{{ format_operator_time(transfer.occurred_at) }}</td>
+          <td>{{ transfer.asset_code }}</td>
+          <td>{{ transfer.old_room or "初始分配" }}</td>
+          <td>{{ transfer.new_room }}</td>
+          <td>{{ transfer.line_role }}</td>
+          <td>{{ transfer.reason }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6">暂无转移记录</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endblock %}

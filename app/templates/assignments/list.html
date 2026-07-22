@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block content %}
+  <section class="page-heading">
+    <h1>Broadband assignments</h1>
+    <a class="button" href="/broadbands">Manage broadband assets</a>
+  </section>
+  <p>Choose an asset below to use the existing transfer workflow. Transfers retain assignment history.</p>
+  <table>
+    <thead><tr><th>Asset</th><th>Carrier</th><th>Action</th></tr></thead>
+    <tbody>
+      {% for broadband in active_broadbands %}
+        <tr>
+          <td>{{ broadband.asset_code }}</td>
+          <td>{{ broadband.carrier or "-" }}</td>
+          <td><a href="/broadbands/{{ broadband.id }}/transfer">Assign or transfer</a></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="3">No active broadband assets</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <table>
+    <thead><tr><th>Live room</th><th>Primary line</th><th>Backup line</th></tr></thead>
+    <tbody>
+      {% for room in rooms %}
+        {% set lines = assignments_by_room.get(room.id, {}) %}
+        <tr>
+          <td>{{ room.name }}</td>
+          <td>
+            {% for broadband in lines.get("primary", []) %}
+              <a href="/broadbands/{{ broadband.id }}/transfer">{{ broadband.asset_code }}</a>{% if not loop.last %}, {% endif %}
+            {% else %}
+              Unassigned
+            {% endfor %}
+          </td>
+          <td>
+            {% for broadband in lines.get("backup", []) %}
+              <a href="/broadbands/{{ broadband.id }}/transfer">{{ broadband.asset_code }}</a>{% if not loop.last %}, {% endif %}
+            {% else %}
+              Unassigned
+            {% endfor %}
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="3">No active live rooms</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endblock %}

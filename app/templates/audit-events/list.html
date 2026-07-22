@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+  <section class="page-heading">
+    <h1>审计记录</h1>
+  </section>
+  <p>显示最近 100 条操作记录。为避免敏感信息泄露，附加内容不在此页面展示。</p>
+  <table>
+    <thead><tr><th>时间</th><th>动作</th><th>对象类型</th><th>对象 ID</th><th>操作人</th></tr></thead>
+    <tbody>
+      {% for event in events %}
+        <tr>
+          <td>{{ format_operator_time(event.occurred_at) }}</td>
+          <td>{{ event.action }}</td>
+          <td>{{ event.entity_type }}</td>
+          <td>{{ event.entity_id }}</td>
+          <td>{{ event.actor_id }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5">暂无审计记录</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endblock %}
