@@ -14,6 +14,7 @@ from app.db import get_session
 from app.main import create_app
 from app.models import admin, allocation, audit, broadband, catalog  # noqa: F401
 from app.models.allocation import Assignment, Transfer
+from app.models.audit import AuditEvent
 from app.models.base import Base
 from app.models.broadband import Broadband
 from app.models.catalog import Department, Room, RoomType
@@ -161,6 +162,28 @@ def test_assignment_management_shows_current_primary_and_unassigned_rooms(
     assert broadband_with_two_transfers.asset_code in response.text
     assert f'/broadbands/{broadband_with_two_transfers.id}/transfer' in response.text
     assert "Unassigned" in response.text
+
+
+def test_audit_page_shows_recent_events_without_rendering_metadata(
+    authenticated_client: TestClient, session: Session
+) -> None:
+    session.add(
+        AuditEvent(
+            action="broadband.transfer",
+            entity_type="broadband",
+            entity_id="broadband-1",
+            actor_id="admin-1",
+            metadata_json={"password": "never-render-this"},
+        )
+    )
+    session.commit()
+
+    response = authenticated_client.get("/audit-events")
+
+    assert response.status_code == 200
+    assert "broadband.transfer" in response.text
+    assert "broadband-1" in response.text
+    assert "never-render-this" not in response.text
 
 
 def test_dashboard_uses_a_local_htmx_asset_and_a_strict_content_security_policy(
