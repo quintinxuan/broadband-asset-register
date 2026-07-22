@@ -13,7 +13,7 @@ from app.models.admin import Admin
 from app.routers._security import csrf_token, require_csrf
 from app.services.audit import record_audit
 from app.services.auth import LoginRateLimiter, authenticate_admin
-from app.routers import assignments, audit_events, broadbands, catalog, dashboard, reports
+from app.routers import assignments, audit_events, broadbands, catalog, dashboard, reports, transfer_history
 
 
 CONTENT_SECURITY_POLICY = (
@@ -41,6 +41,7 @@ def create_app() -> FastAPI:
     app.include_router(audit_events.router)
     app.include_router(dashboard.router)
     app.include_router(reports.router)
+    app.include_router(transfer_history.router)
 
     @app.middleware("http")
     async def set_content_security_policy(request: Request, call_next):

@@ -130,6 +130,19 @@ def test_timeline_reports_current_room_and_recent_moves(
     assert "never-render-this" not in response.text
 
 
+def test_transfer_history_shows_a_password_safe_transfer_chain(
+    authenticated_client: TestClient, broadband_with_two_transfers: Broadband
+) -> None:
+    response = authenticated_client.get("/transfer-history")
+
+    assert response.status_code == 200
+    assert broadband_with_two_transfers.asset_code in response.text
+    assert "304" in response.text
+    assert "305" in response.text
+    assert "move to 305" in response.text
+    assert "never-render-this" not in response.text
+
+
 def test_dashboard_page_uses_htmx_to_replace_timeline_panel(
     authenticated_client: TestClient, broadband_with_two_transfers: Broadband
 ) -> None:
