@@ -86,3 +86,10 @@
 - SQLAlchemy now enables `PRAGMA foreign_keys=ON` at each SQLite connection while preserving non-SQLite engine compatibility.
 - TDD: the two initial regressions failed because the page used unpkg and SQLite returned `PRAGMA foreign_keys=0`; focused dashboard/SQLite tests passed `6`, and the complete suite passed `78`. `git diff --check` passed.
 - NAS-only follow-up: run `docker compose config`, empty-data startup with administrator bootstrap/login smoke, and a separate-directory restore rehearsal.
+
+## 2026-07-22 (Production remediation Task 6)
+
+- Committed `c1897fd fix: normalize operational time and backup entrypoint`. The shared operational-time helper parses Asia/Shanghai form values to UTC, renders Asia/Shanghai output, and centralizes effective-assignment comparisons for transfer, dashboard, deactivation, and current exports.
+- Backup scheduler documentation now uses `sh ./deploy/backup.sh` and the NAS absolute-path `sh` command, so daily scheduling does not rely on executable Git mode.
+- TDD: RED 2 failures; focused 27 passed; full suite 80 passed; `git diff --check` passed. Independent review found no Critical/Important issue.
+- Next: final branch review then NAS Docker Compose, empty-data bootstrap/login, and separate-directory restore validation at `/vol1/1000/app_data/broadband-asset-register`.
