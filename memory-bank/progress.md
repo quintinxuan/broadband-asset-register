@@ -122,6 +122,12 @@
 - Ran `sh ./deploy/backup.sh` on the NAS. The latest resulting archive was `backup-20260722-110606.zip`; ZIP validation confirmed the database, upload manifest, and recovery environment entry are present.
 - Extracted the database only into an isolated `/tmp` directory, copied it to the app container, and received `ok` from SQLite `PRAGMA integrity_check`. A follow-up check confirmed the container copy and temporary restore directory were removed. Production data was not overwritten.
 
+## 2026-07-23 (Production closure NAS validation)
+
+- Deployed the production-closure commits to `/vol1/1000/app_data/broadband-asset-register` without overwriting `.env`, `data/`, `uploads/`, or `backups`.
+- NAS validation passed: `docker compose config --quiet`; Caddy has `DOMAIN` but no app secret variables; listener is exactly `192.168.31.30:8443`; both containers are running; internal HTTPS `/health` returned `{"status":"ok"}`.
+- Deployment exposed a Windows CRLF entrypoint issue (`exec /app/deploy/entrypoint.sh: no such file or directory`). Commit `e5853ff` makes the Docker build normalize the copied entrypoint to LF, after which the app started normally.
+
 ## 2026-07-22 (Broadband ledger search)
 
 - Added authenticated `GET /broadbands?q=` search for active assets. Input is trimmed and case-insensitively matches asset code, carrier, account, bound name, or bound phone; the page still projects only safe list fields and never renders stored credentials.
