@@ -8,11 +8,10 @@ keeping the first release available only on the home LAN at
 
 ## Boundary and ownership
 
-- 1Panel's OpenResty is the sole listener for host ports 80 and 443.
-- 1Panel terminates HTTPS and reverse-proxies the named website to the
-  application container.
-- The application Compose stack no longer starts Caddy and does not publish
-  its application port to the LAN or Internet.
+- fnOS retains host ports 80 and 443 for its management services.
+- 1Panel manages the Compose lifecycle but is not the website proxy.
+- The application Compose stack includes Caddy, which publishes only host
+  port 8443 for HTTPS; the application port is not published.
 - SQLite, uploads, backups, and fnOS management services remain unpublished.
 - Application data is stored under
   `/vol1/1000/app_data/broadband-asset-register`.
@@ -24,21 +23,19 @@ keeping the first release available only on the home LAN at
    resolver). Public DNS must not be relied on for this private address.
 2. Install and protect 1Panel with a non-default security entrance, strong
    credentials, and two-factor authentication where available.
-3. Install 1Panel OpenResty and create a reverse-proxy website for
-   `broadband.botuzhiyue.com`.
-4. Configure the project's internal upstream connection and enable HTTPS.
-   A locally trusted certificate or internal CA is acceptable for Phase 1;
-   browsers must trust it before the site is treated as healthy.
+3. Use 1Panel to manage the application's Compose project; do not create a
+   1Panel Website because fnOS owns ports 80 and 443.
+4. Open `https://broadband.botuzhiyue.com:8443`. Caddy provides HTTPS with
+   an internal certificate in Phase 1; browsers must trust its local root CA.
 5. Validate an empty-data startup, one-time administrator bootstrap, login,
    backup creation, and isolated restore rehearsal.
 
 ## Phase 2: public access later
 
-1. Change the public DNS A record for `broadband.botuzhiyue.com` to the
-   router's public IPv4 address.
-2. Forward TCP 80 and TCP 443 only to NAS `192.168.31.30`.
-3. Obtain an ACME certificate through 1Panel and enable HTTP-to-HTTPS
-   redirect.
+1. Move the external proxy role to a separate host or VM that can own ports
+   80 and 443 without changing fnOS configuration.
+2. Change public DNS and forward only TCP 80 and TCP 443 to that proxy.
+3. Obtain an ACME certificate at the external proxy.
 4. Re-run the external HTTPS, login, backup, and restore checks.
 
 No application data migration or Compose redesign is expected between the two
@@ -56,7 +53,7 @@ phases; only DNS, router forwarding, and certificate configuration change.
 
 ## Validation criteria
 
-- `https://broadband.botuzhiyue.com` resolves and opens from a LAN client.
+- `https://broadband.botuzhiyue.com:8443` resolves and opens from a LAN client.
 - The app port is not directly reachable from LAN clients.
-- 1Panel is the only process listening publicly on ports 80 and 443.
+- Caddy is the only project process listening on host port 8443.
 - Administrator bootstrap/login and backup/restore checks pass.

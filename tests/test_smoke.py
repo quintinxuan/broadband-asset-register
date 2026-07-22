@@ -41,6 +41,20 @@ def test_nas_runbook_covers_network_certificate_secrets_backup_and_restore() -> 
         assert required_term in runbook
 
 
+def test_nas_runbook_matches_the_1panel_managed_8443_lan_deployment() -> None:
+    runbook = Path("deploy/README.md").read_text(encoding="utf-8").lower()
+
+    for required_term in (
+        "1panel",
+        "8443",
+        "broadband.botuzhiyue.com",
+        "192.168.31.30",
+        "split dns",
+        "internal certificate",
+    ):
+        assert required_term in runbook
+
+
 def test_environment_template_provides_the_caddy_domain_setting() -> None:
     environment_template = Path(".env.example").read_text(encoding="utf-8")
 
