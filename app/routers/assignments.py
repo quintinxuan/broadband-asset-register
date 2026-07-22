@@ -23,6 +23,11 @@ from app.services.operational_time import (
 
 router = APIRouter()
 templates = Jinja2Templates(directory=Path(__file__).resolve().parents[1] / "templates")
+TRANSFER_ERROR_MESSAGES = {
+    "broadband-conflict": "璇ュ甯﹀湪璇ユ椂闂村凡琚崰鐢?",
+    "primary-conflict": "璇ョ洿鎾棿宸叉湁涓荤嚎",
+    "invalid-target": "鐩爣璧勬枡涓嶅彲鐢紝璇锋鏌ユ埧闂淬€侀儴闂ㄥ拰绾胯矾瑙掕壊",
+}
 
 
 def _broadband_or_404(session: Session, broadband_id: str) -> Broadband:
@@ -30,6 +35,10 @@ def _broadband_or_404(session: Session, broadband_id: str) -> Broadband:
     if broadband is None:
         raise HTTPException(status_code=404, detail="Broadband not found")
     return broadband
+
+
+def _transfer_error_redirect(broadband_id: str, error_code: str) -> RedirectResponse:
+    return RedirectResponse(f"/broadbands/{broadband_id}/transfer?error={error_code}", status_code=303)
 
 
 @router.get("/assignments")
@@ -74,6 +83,7 @@ def transfer_form(
             ),
             "now": operator_datetime_local_value(utc_now()),
             "csrf_token": csrf_token(request),
+            "error_message": TRANSFER_ERROR_MESSAGES.get(request.query_params.get("error")),
         },
     )
 
@@ -105,10 +115,13 @@ def transfer_submit(
             admin.id,
         )
         session.commit()
-    except (AllocationConflict, PrimaryLineConflict) as error:
+    except AllocationConflict:
         session.rollback()
-        raise HTTPException(status_code=409, detail=str(error)) from error
-    except ValueError as error:
+        return _transfer_error_redirect(broadband_id, "broadband-conflict")
+    except PrimaryLineConflict:
         session.rollback()
-        raise HTTPException(status_code=422, detail=str(error)) from error
+        return _transfer_error_redirect(broadband_id, "primary-conflict")
+    except ValueError:
+        session.rollback()
+        return _transfer_error_redirect(broadband_id, "invalid-target")
     return RedirectResponse("/broadbands", status_code=303)

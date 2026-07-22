@@ -14,7 +14,8 @@ from app.config import get_settings
 from app.db import get_session
 from app.main import create_app
 from app.models import admin, allocation, audit, broadband, catalog  # noqa: F401
-from app.models.allocation import Assignment
+from app.models.allocation import Assignment, Transfer
+from app.models.audit import AuditEvent
 from app.models.base import Base
 from app.models.broadband import Broadband
 from app.models.catalog import Department, Room, RoomType
@@ -73,6 +74,60 @@ def _csrf(client: TestClient, path: str) -> str:
     match = re.search(r'name="csrf_token" value="([^"]+)"', response.text)
     assert match is not None
     return match.group(1)
+
+
+def test_transfer_conflict_returns_to_form_with_a_safe_message(
+    authenticated_client: TestClient, session: Session
+) -> None:
+    broadband = Broadband(asset_code="BB-TRANSFER-FEEDBACK")
+    existing_target_broadband = Broadband(asset_code="BB-EXISTING-TARGET-PRIMARY")
+    department = Department(name="Operations")
+    source_room = Room(name="305", room_type=RoomType.LIVE)
+    target_room = Room(name="306", room_type=RoomType.LIVE)
+    session.add_all([broadband, existing_target_broadband, department, source_room, target_room])
+    session.flush()
+    session.add_all(
+        [
+            Assignment(
+                broadband_id=broadband.id,
+                room_id=source_room.id,
+                department_id=department.id,
+                line_role="primary",
+                starts_at=datetime(2026, 7, 19, 15, 0),
+            ),
+            Assignment(
+                broadband_id=existing_target_broadband.id,
+                room_id=target_room.id,
+                department_id=department.id,
+                line_role="primary",
+                starts_at=datetime(2026, 7, 19, 15, 0),
+            ),
+        ]
+    )
+    session.commit()
+
+    assignment_count_before = session.query(Assignment).count()
+    transfer_count_before = session.query(Transfer).count()
+    audit_count_before = session.query(AuditEvent).count()
+    response = authenticated_client.post(
+        f"/broadbands/{broadband.id}/transfer",
+        data={
+            "csrf_token": _csrf(authenticated_client, f"/broadbands/{broadband.id}/transfer"),
+            "target_room_id": target_room.id,
+            "target_department_id": department.id,
+            "line_role": "primary",
+            "occurred_at": "2026-07-20T00:30",
+            "reason": "conflict test",
+        },
+        follow_redirects=True,
+    )
+
+    assert response.status_code == 200
+    assert "璇ョ洿鎾棿宸叉湁涓荤嚎" in response.text
+    assert "live room already has an active primary line" not in response.text
+    assert session.query(Assignment).count() == assignment_count_before
+    assert session.query(Transfer).count() == transfer_count_before
+    assert session.query(AuditEvent).count() == audit_count_before
 
 
 def test_china_wall_time_transfer_keeps_dashboard_deactivation_and_current_export_consistent(
