@@ -81,8 +81,10 @@ def create_app() -> FastAPI:
         require_csrf(request, csrf_token_value)
         now = datetime.now(timezone.utc)
         client_ip = request.client.host if request.client else "unknown"
-        if limiter.is_blocked(client_ip, username, now):
-            audit_login_outcome(session, "auth.login.rate_limited", username, client_ip)
+        blocked, transitioned = limiter.check_blocked(client_ip, username, now)
+        if blocked:
+            if transitioned:
+                audit_login_outcome(session, "auth.login.rate_limited", username, client_ip)
             return RedirectResponse("/login?error=1", status_code=303)
         admin = authenticate_admin(session, username, password)
         if admin is None:

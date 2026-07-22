@@ -76,6 +76,7 @@ def test_login_outcomes_are_audited_without_credentials() -> None:
             data={"username": "admin", "password": "correct password", "code": code, "csrf_token": csrf_token},
             follow_redirects=False,
         ).status_code == 303
+        assert client.get("/").status_code == 200
         assert client.post(
             "/login",
             data={"username": "admin", "password": "incorrect password", "code": "000000", "csrf_token": csrf_token},
@@ -87,15 +88,24 @@ def test_login_outcomes_are_audited_without_credentials() -> None:
                 data={"username": "limited", "password": "not-recorded", "code": "000000", "csrf_token": csrf_token},
                 follow_redirects=False,
             )
-        assert client.post(
+        sixth_response = client.post(
             "/login",
             data={"username": "limited", "password": "not-recorded", "code": "000000", "csrf_token": csrf_token},
             follow_redirects=False,
-        ).status_code == 303
+        )
+        seventh_response = client.post(
+            "/login",
+            data={"username": "limited", "password": "not-recorded", "code": "000000", "csrf_token": csrf_token},
+            follow_redirects=False,
+        )
 
         events = list(session.scalars(select(AuditEvent).order_by(AuditEvent.action)))
 
-    assert {event.action for event in events} == {"auth.login.failure", "auth.login.rate_limited", "auth.login.success"}
+    assert sixth_response.status_code == seventh_response.status_code == 303
+    assert sixth_response.headers["location"] == seventh_response.headers["location"] == "/login?error=1"
+    assert [event.action for event in events].count("auth.login.failure") == 6
+    assert [event.action for event in events].count("auth.login.rate_limited") == 1
+    assert [event.action for event in events].count("auth.login.success") == 1
     assert all("password" not in event.metadata_json and "code" not in event.metadata_json for event in events)
     assert all("correct password" not in str(event.metadata_json) and "not-recorded" not in str(event.metadata_json) for event in events)
 
