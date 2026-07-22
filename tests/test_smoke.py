@@ -3,15 +3,13 @@ from pathlib import Path
 import yaml
 
 
-def test_only_caddy_publishes_a_host_port() -> None:
+def test_only_app_publishes_a_loopback_upstream_port() -> None:
     compose = yaml.safe_load(Path("compose.yml").read_text(encoding="utf-8"))
 
-    assert set(compose["services"]) == {"app", "caddy"}
-    assert "ports" not in compose["services"]["app"]
-    assert compose["services"]["caddy"]["ports"] == ["443:443"]
+    assert set(compose["services"]) == {"app"}
+    assert compose["services"]["app"]["ports"] == ["127.0.0.1:8000:8000"]
     assert compose["services"]["app"]["networks"] == ["private_net"]
-    assert compose["services"]["caddy"]["networks"] == ["private_net"]
-    assert "private_net" in compose["networks"]
+    assert compose["networks"]["private_net"]["ipam"]["config"][0]["subnet"] == "172.28.0.0/24"
 
 
 def test_caddy_and_backup_assets_define_secure_proxy_and_failure_behavior() -> None:
