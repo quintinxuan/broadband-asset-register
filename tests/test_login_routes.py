@@ -17,7 +17,7 @@ def test_login_page_is_available() -> None:
     assert '<form action="/login" method="post">' in response.text
     assert 'name="username"' in response.text
     assert 'name="password"' in response.text
-    assert 'name="code"' in response.text
+    assert 'name="code"' not in response.text
     assert 'name="csrf_token"' in response.text
 
 

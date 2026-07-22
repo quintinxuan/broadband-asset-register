@@ -21,21 +21,17 @@ def verify_password(value: str, stored_hash: str) -> bool:
     return password_hash.verify(value, stored_hash)
 
 
-def verify_totp(secret: str, code: str) -> bool:
-    return pyotp.TOTP(secret).verify(code, valid_window=1)
-
-
 def create_admin(session: Session, username: str, password: str) -> Admin:
     admin = Admin(username=username, password_hash=hash_password(password), totp_secret=pyotp.random_base32())
     session.add(admin)
     return admin
 
 
-def authenticate_admin(session: Session, username: str, password: str, code: str) -> Admin | None:
+def authenticate_admin(session: Session, username: str, password: str, code: str | None = None) -> Admin | None:
     admin = session.scalar(select(Admin).where(Admin.username == username))
     if admin is None or not verify_password(password, admin.password_hash):
         return None
-    return admin if verify_totp(admin.totp_secret, code) else None
+    return admin
 
 
 def require_admin(request: Request, session: Session = Depends(get_session)) -> Admin:

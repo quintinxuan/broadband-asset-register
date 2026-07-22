@@ -53,7 +53,7 @@ def test_bootstrap_creates_the_single_administrator_once_and_never_outputs_passw
         output.extend(enrollment.output_lines())
 
         assert session.query(Admin).count() == 1
-        assert enrollment.provisioning_uri.startswith("otpauth://totp/")
+        assert all("TOTP" not in line and "otpauth" not in line for line in enrollment.output_lines())
         assert password not in "\n".join(output)
 
         with pytest.raises(AdministratorAlreadyInitialized):

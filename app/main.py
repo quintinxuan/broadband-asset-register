@@ -73,7 +73,6 @@ def create_app() -> FastAPI:
         request: Request,
         username: str = Form(),
         password: str = Form(),
-        code: str = Form(),
         csrf_token_value: str = Form("", alias="csrf_token"),
         session: Session = Depends(get_session),
     ) -> RedirectResponse:
@@ -83,7 +82,7 @@ def create_app() -> FastAPI:
         if limiter.is_blocked(client_ip, username, now):
             audit_login_outcome(session, "auth.login.rate_limited", username, client_ip)
             return RedirectResponse("/login", status_code=303)
-        admin = authenticate_admin(session, username, password, code)
+        admin = authenticate_admin(session, username, password)
         if admin is None:
             limiter.record_failure(client_ip, username, now)
             audit_login_outcome(session, "auth.login.failure", username, client_ip)

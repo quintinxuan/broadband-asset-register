@@ -4,12 +4,10 @@ import argparse
 import getpass
 from dataclasses import dataclass
 
-import pyotp
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.config import get_settings
 from app.db import SessionLocal
 from app.models.admin import Admin
 from app.services.auth import create_admin
@@ -24,16 +22,13 @@ class AdministratorAlreadyInitialized(RuntimeError):
 
 
 @dataclass(frozen=True)
-class TotpEnrollment:
+class BootstrapResult:
     username: str
-    provisioning_uri: str
 
-    def output_lines(self) -> tuple[str, str, str, str]:
+    def output_lines(self) -> tuple[str, str]:
         return (
             "Administrator bootstrap complete.",
             f"Administrator username: {self.username}",
-            "Enroll this TOTP provisioning URI in your authenticator application:",
-            self.provisioning_uri,
         )
 
 
@@ -52,7 +47,7 @@ def validate_password(password: str) -> None:
         raise PasswordPolicyError("Password must include a symbol.")
 
 
-def bootstrap_admin(session: Session, username: str, password: str, issuer: str) -> TotpEnrollment:
+def bootstrap_admin(session: Session, username: str, password: str, issuer: str | None = None) -> BootstrapResult:
     username = username.strip()
     if not username or len(username) > 64:
         raise ValueError("Username must contain between 1 and 64 characters.")
@@ -67,13 +62,7 @@ def bootstrap_admin(session: Session, username: str, password: str, issuer: str)
         session.rollback()
         raise AdministratorAlreadyInitialized("An administrator is already initialized.") from error
 
-    return TotpEnrollment(
-        username=administrator.username,
-        provisioning_uri=pyotp.TOTP(administrator.totp_secret).provisioning_uri(
-            name=administrator.username,
-            issuer_name=issuer,
-        ),
-    )
+    return BootstrapResult(username=administrator.username)
 
 
 def _prompt_password() -> str:
@@ -92,7 +81,7 @@ def main() -> int:
     try:
         password = _prompt_password()
         with SessionLocal() as session:
-            enrollment = bootstrap_admin(session, args.username, password, get_settings().totp_issuer)
+            enrollment = bootstrap_admin(session, args.username, password)
     except (AdministratorAlreadyInitialized, PasswordPolicyError, ValueError) as error:
         parser.error(str(error))
 
