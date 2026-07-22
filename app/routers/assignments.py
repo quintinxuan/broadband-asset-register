@@ -24,9 +24,9 @@ from app.services.operational_time import (
 router = APIRouter()
 templates = Jinja2Templates(directory=Path(__file__).resolve().parents[1] / "templates")
 TRANSFER_ERROR_MESSAGES = {
-    "broadband-conflict": "璇ュ甯﹀湪璇ユ椂闂村凡琚崰鐢?",
-    "primary-conflict": "璇ョ洿鎾棿宸叉湁涓荤嚎",
-    "invalid-target": "鐩爣璧勬枡涓嶅彲鐢紝璇锋鏌ユ埧闂淬€侀儴闂ㄥ拰绾胯矾瑙掕壊",
+    "broadband-conflict": "\u8be5\u5bbd\u5e26\u5728\u8be5\u65f6\u95f4\u5df2\u88ab\u5360\u7528",
+    "primary-conflict": "\u8be5\u76f4\u64ad\u95f4\u5df2\u6709\u4e3b\u7ebf",
+    "invalid-target": "\u76ee\u6807\u8d44\u6599\u4e0d\u53ef\u7528\uff0c\u8bf7\u68c0\u67e5\u623f\u95f4\u3001\u90e8\u95e8\u548c\u7ebf\u8def\u89d2\u8272",
 }
 
 

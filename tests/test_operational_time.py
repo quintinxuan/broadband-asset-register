@@ -119,11 +119,17 @@ def test_transfer_conflict_returns_to_form_with_a_safe_message(
             "occurred_at": "2026-07-20T00:30",
             "reason": "conflict test",
         },
-        follow_redirects=True,
+        follow_redirects=False,
     )
 
+    assert response.status_code == 303
+    location = f"/broadbands/{broadband.id}/transfer?error=primary-conflict"
+    assert response.headers["location"] == location
+
+    response = authenticated_client.get(location)
+
     assert response.status_code == 200
-    assert "璇ョ洿鎾棿宸叉湁涓荤嚎" in response.text
+    assert "\u8be5\u76f4\u64ad\u95f4\u5df2\u6709\u4e3b\u7ebf" in response.text
     assert "live room already has an active primary line" not in response.text
     assert session.query(Assignment).count() == assignment_count_before
     assert session.query(Transfer).count() == transfer_count_before
