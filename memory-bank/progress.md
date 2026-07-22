@@ -104,3 +104,9 @@
 
 - Commit `da655e3 feat: add protected audit event page` adds `/audit-events` and a navigation link. The page shows at most 100 newest audit events with operator-local timestamps, action, entity type/ID, and actor ID. It deliberately never renders `metadata_json`.
 - TDD: the initial route test first returned 404. Final verification: focused 7 passed; full suite 83 passed; `git diff --check` passed.
+
+## 2026-07-22 (Transfer-history follow-up)
+
+- Commits `7a95644 feat: add transfer history page` and `785b3a7 fix: correct transfer history fallback` add protected `/transfer-history`, ordered by occurrence time and limited to 100. Each row renders China time, asset code, old room or `初始分配`, new room, target line role, and reason.
+- It only selects display-safe fields; passwords, attachments, and audit metadata are absent. No allocation write path was changed.
+- TDD: the route test first returned 404. Final verification: focused 10 passed; full suite 86 passed; `git diff --check` passed. Independent task and final reviews found no Critical or Important issue.
