@@ -121,3 +121,9 @@
 
 - Ran `sh ./deploy/backup.sh` on the NAS. The latest resulting archive was `backup-20260722-110606.zip`; ZIP validation confirmed the database, upload manifest, and recovery environment entry are present.
 - Extracted the database only into an isolated `/tmp` directory, copied it to the app container, and received `ok` from SQLite `PRAGMA integrity_check`. A follow-up check confirmed the container copy and temporary restore directory were removed. Production data was not overwritten.
+
+## 2026-07-22 (Broadband ledger search)
+
+- Added authenticated `GET /broadbands?q=` search for active assets. Input is trimmed and case-insensitively matches asset code, carrier, account, bound name, or bound phone; the page still projects only safe list fields and never renders stored credentials.
+- Added GET search form, trimmed query retention, and a no-match message while retaining the existing empty active-list message.
+- TDD: RED `2 failed, 12 passed`; focused GREEN `14 passed`; full suite `89 passed`; `git diff --check` passed. Next: remaining planned ledger work or NAS deployment validation.

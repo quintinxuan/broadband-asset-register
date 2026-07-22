@@ -114,12 +114,17 @@ def _set_broadband_fields(
 
 @router.get("/broadbands")
 def broadband_list(
-    request: Request, session: Session = Depends(get_session), _admin=Depends(require_admin)
+    request: Request, q: str = "", session: Session = Depends(get_session), _admin=Depends(require_admin)
 ):
+    query = q.strip()
     return templates.TemplateResponse(
         request,
         "broadbands/list.html",
-        {"broadbands": [broadband_list_row(item) | {"id": item.id} for item in list_active_broadbands(session)], "csrf_token": csrf_token(request)},
+        {
+            "broadbands": [broadband_list_row(item) | {"id": item.id} for item in list_active_broadbands(session, query)],
+            "csrf_token": csrf_token(request),
+            "query": query,
+        },
     )
 
 

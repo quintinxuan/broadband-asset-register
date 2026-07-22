@@ -107,6 +107,41 @@ def test_broadband_list_masks_password(authenticated_client: TestClient, broadba
     assert "••••••••" in response.text
 
 
+def test_broadband_list_searches_safe_active_fields(authenticated_client: TestClient, session: Session) -> None:
+    selected = Broadband(
+        asset_code="BB-Search",
+        account="operator-account",
+        bound_name="Search Owner",
+        bound_phone="13800000000",
+        carrier="Carrier Search",
+        encrypted_password="never-render",
+    )
+    inactive = Broadband(asset_code="BB-Inactive", carrier="Carrier Search", is_active=False)
+    session.add_all([selected, inactive])
+    session.commit()
+
+    response = authenticated_client.get("/broadbands?q=search+owner")
+
+    assert response.status_code == 200
+    assert "BB-Search" in response.text
+    assert "BB-Inactive" not in response.text
+    assert "never-render" not in response.text
+    assert 'value="search owner"' in response.text
+
+
+def test_broadband_list_search_empty_state_and_whitespace_query(authenticated_client: TestClient, session: Session) -> None:
+    session.add(Broadband(asset_code="BB-Whitespace", carrier="Carrier"))
+    session.commit()
+
+    no_match = authenticated_client.get("/broadbands?q=not-found")
+    all_active = authenticated_client.get("/broadbands?q=+++ ")
+
+    assert no_match.status_code == 200
+    assert "No matching active broadband" in no_match.text
+    assert all_active.status_code == 200
+    assert "BB-Whitespace" in all_active.text
+
+
 def test_deactivate_keeps_history(
     authenticated_client: TestClient, session: Session, broadband_with_assignment: Broadband
 ) -> None:

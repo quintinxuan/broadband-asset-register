@@ -4,6 +4,10 @@
     <h1>宽带台账</h1>
     <a class="button" href="/broadbands/new">新增宽带</a>
   </section>
+  <form action="/broadbands" method="get">
+    <input type="text" name="q" value="{{ query }}">
+    <button type="submit">搜索</button>
+  </form>
   <table>
     <thead><tr><th>资产编号</th><th>运营商</th><th>密码</th><th>操作</th></tr></thead>
     <tbody>
@@ -27,7 +31,7 @@
           </td>
         </tr>
       {% else %}
-        <tr><td colspan="4">暂无启用宽带</td></tr>
+        <tr><td colspan="4">{% if query %}No matching active broadband{% else %}暂无启用宽带{% endif %}</td></tr>
       {% endfor %}
     </tbody>
   </table>
