@@ -116,3 +116,8 @@
 - Commits `cf5d26e fix: show transfer validation feedback` and `dd3e7a3 fix: preserve Chinese transfer feedback` replace technical transfer validation errors with fixed Chinese feedback after a 303 redirect to the same form. The three message literals use Python Unicode escapes to preserve correct runtime Chinese through the Windows editing path.
 - Regression coverage asserts the primary-conflict POST returns 303 with the exact location, the subsequent GET shows the fixed Chinese alert and no English exception, and assignment/transfer/audit row counts remain unchanged.
 - TDD: RED returned 409; final verification: focused 3 passed; full suite 87 passed; `git diff --check` passed. Task review and final re-review found no remaining issue.
+
+## 2026-07-22 (NAS backup restore rehearsal)
+
+- Ran `sh ./deploy/backup.sh` on the NAS. The latest resulting archive was `backup-20260722-110606.zip`; ZIP validation confirmed the database, upload manifest, and recovery environment entry are present.
+- Extracted the database only into an isolated `/tmp` directory, copied it to the app container, and received `ok` from SQLite `PRAGMA integrity_check`. A follow-up check confirmed the container copy and temporary restore directory were removed. Production data was not overwritten.
