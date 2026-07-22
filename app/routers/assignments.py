@@ -53,10 +53,12 @@ def assignment_management(
         select(Assignment, Broadband)
         .join(Broadband, Broadband.id == Assignment.broadband_id)
         .where(*assignment_effective_at(utc_now()))
+        .order_by(Assignment.room_id, Assignment.line_role, Broadband.asset_code, Broadband.id)
     )
-    assignments_by_room: dict[str, dict[str, Broadband]] = {}
+    assignments_by_room: dict[str, dict[str, list[Broadband]]] = {}
     for assignment, broadband in current_assignments:
-        assignments_by_room.setdefault(assignment.room_id, {})[assignment.line_role.value] = broadband
+        room_assignments = assignments_by_room.setdefault(assignment.room_id, {})
+        room_assignments.setdefault(assignment.line_role.value, []).append(broadband)
     return templates.TemplateResponse(
         request,
         "assignments/list.html",

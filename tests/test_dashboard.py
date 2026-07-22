@@ -204,6 +204,86 @@ def test_assignment_management_shows_current_primary_and_unassigned_rooms(
     assert "Unassigned" in response.text
 
 
+def test_assignment_management_renders_all_and_only_current_role_assignments(
+    authenticated_client: TestClient, session: Session
+) -> None:
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    department = Department(name="Assignment display")
+    assigned_room = Room(name="401", room_type=RoomType.LIVE)
+    unassigned_room = Room(name="402", room_type=RoomType.LIVE)
+    primary = Broadband(asset_code="BB-PRIMARY", encrypted_password="never-render-this")
+    backup_a = Broadband(asset_code="BB-BACKUP-A", encrypted_password="never-render-this")
+    backup_b = Broadband(asset_code="BB-BACKUP-B", encrypted_password="never-render-this")
+    ended_backup = Broadband(asset_code="BB-BACKUP-ENDED", is_active=False)
+    future_backup = Broadband(asset_code="BB-BACKUP-FUTURE", is_active=False)
+    session.add_all(
+        [
+            department,
+            assigned_room,
+            unassigned_room,
+            primary,
+            backup_a,
+            backup_b,
+            ended_backup,
+            future_backup,
+        ]
+    )
+    session.flush()
+    session.add_all(
+        [
+            Assignment(
+                broadband_id=primary.id,
+                room_id=assigned_room.id,
+                department_id=department.id,
+                line_role="primary",
+                starts_at=now - timedelta(hours=2),
+            ),
+            Assignment(
+                broadband_id=backup_b.id,
+                room_id=assigned_room.id,
+                department_id=department.id,
+                line_role="backup",
+                starts_at=now - timedelta(hours=2),
+            ),
+            Assignment(
+                broadband_id=backup_a.id,
+                room_id=assigned_room.id,
+                department_id=department.id,
+                line_role="backup",
+                starts_at=now - timedelta(hours=2),
+            ),
+            Assignment(
+                broadband_id=ended_backup.id,
+                room_id=assigned_room.id,
+                department_id=department.id,
+                line_role="backup",
+                starts_at=now - timedelta(days=2),
+                ends_at=now - timedelta(hours=1),
+            ),
+            Assignment(
+                broadband_id=future_backup.id,
+                room_id=assigned_room.id,
+                department_id=department.id,
+                line_role="backup",
+                starts_at=now + timedelta(hours=1),
+            ),
+        ]
+    )
+    session.commit()
+
+    response = authenticated_client.get("/assignments")
+
+    assert response.status_code == 200
+    room_table = response.text.split('<th>Live room</th>', 1)[1]
+    for broadband in (primary, backup_a, backup_b):
+        assert f'/broadbands/{broadband.id}/transfer' in room_table
+    assert room_table.index("BB-BACKUP-A") < room_table.index("BB-BACKUP-B")
+    assert "BB-BACKUP-ENDED" not in room_table
+    assert "BB-BACKUP-FUTURE" not in room_table
+    assert "Unassigned" in room_table
+    assert "never-render-this" not in response.text
+
+
 def test_audit_page_shows_recent_events_without_rendering_metadata(
     authenticated_client: TestClient, session: Session
 ) -> None:

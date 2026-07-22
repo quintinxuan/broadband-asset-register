@@ -27,18 +27,18 @@
         <tr>
           <td>{{ room.name }}</td>
           <td>
-            {% if lines.get("primary") %}
-              <a href="/broadbands/{{ lines["primary"].id }}/transfer">{{ lines["primary"].asset_code }}</a>
+            {% for broadband in lines.get("primary", []) %}
+              <a href="/broadbands/{{ broadband.id }}/transfer">{{ broadband.asset_code }}</a>{% if not loop.last %}, {% endif %}
             {% else %}
               Unassigned
-            {% endif %}
+            {% endfor %}
           </td>
           <td>
-            {% if lines.get("backup") %}
-              <a href="/broadbands/{{ lines["backup"].id }}/transfer">{{ lines["backup"].asset_code }}</a>
+            {% for broadband in lines.get("backup", []) %}
+              <a href="/broadbands/{{ broadband.id }}/transfer">{{ broadband.asset_code }}</a>{% if not loop.last %}, {% endif %}
             {% else %}
               Unassigned
-            {% endif %}
+            {% endfor %}
           </td>
         </tr>
       {% else %}
