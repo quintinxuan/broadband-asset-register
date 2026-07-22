@@ -110,3 +110,9 @@
 - Commits `7a95644 feat: add transfer history page` and `785b3a7 fix: correct transfer history fallback` add protected `/transfer-history`, ordered by occurrence time and limited to 100. Each row renders China time, asset code, old room or `初始分配`, new room, target line role, and reason.
 - It only selects display-safe fields; passwords, attachments, and audit metadata are absent. No allocation write path was changed.
 - TDD: the route test first returned 404. Final verification: focused 10 passed; full suite 86 passed; `git diff --check` passed. Independent task and final reviews found no Critical or Important issue.
+
+## 2026-07-22 (Transfer-feedback follow-up)
+
+- Commits `cf5d26e fix: show transfer validation feedback` and `dd3e7a3 fix: preserve Chinese transfer feedback` replace technical transfer validation errors with fixed Chinese feedback after a 303 redirect to the same form. The three message literals use Python Unicode escapes to preserve correct runtime Chinese through the Windows editing path.
+- Regression coverage asserts the primary-conflict POST returns 303 with the exact location, the subsequent GET shows the fixed Chinese alert and no English exception, and assignment/transfer/audit row counts remain unchanged.
+- TDD: RED returned 409; final verification: focused 3 passed; full suite 87 passed; `git diff --check` passed. Task review and final re-review found no remaining issue.
