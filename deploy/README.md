@@ -35,13 +35,13 @@ The administration dashboard bundles its pinned HTMX runtime in `app/static/vend
 
 ## Initialize the administrator once
 
-After the stack is healthy, initialize the sole application administrator from an interactive terminal on the NAS. The command prompts twice for a strong password; do not provide a password as a command-line argument. It prints a TOTP provisioning URI for enrollment in an authenticator application, not the password.
+After the stack is healthy, initialize the sole application administrator from an interactive terminal on the NAS. The command prompts twice for a strong password; do not provide a password as a command-line argument.
 
 ```sh
 docker compose exec -it app python -m app.bootstrap_admin --username admin
 ```
 
-This command succeeds only when no administrator exists. Store the TOTP enrollment data securely while enrolling it, then use the web login form with the username, password, and current TOTP code.
+This command succeeds only when no administrator exists. Use the web login form with the username and password.
 
 ## Daily backup and restore rehearsal
 

@@ -10,10 +10,16 @@ from sqlalchemy.orm import Session
 from app.db import get_session
 from app.models.broadband import Broadband
 from app.models.catalog import Department, Room
+from app.models.allocation import Assignment
 from app.routers._security import csrf_token, require_csrf
 from app.services.allocation import AllocationConflict, PrimaryLineConflict, transfer_broadband
 from app.services.auth import require_admin
-from app.services.operational_time import operator_datetime_local_value, parse_operator_wall_time, utc_now
+from app.services.operational_time import (
+    assignment_effective_at,
+    operator_datetime_local_value,
+    parse_operator_wall_time,
+    utc_now,
+)
 
 router = APIRouter()
 templates = Jinja2Templates(directory=Path(__file__).resolve().parents[1] / "templates")
@@ -24,6 +30,33 @@ def _broadband_or_404(session: Session, broadband_id: str) -> Broadband:
     if broadband is None:
         raise HTTPException(status_code=404, detail="Broadband not found")
     return broadband
+
+
+@router.get("/assignments")
+def assignment_management(
+    request: Request, session: Session = Depends(get_session), _admin=Depends(require_admin)
+):
+    active_broadbands = list(
+        session.scalars(select(Broadband).where(Broadband.is_active.is_(True)).order_by(Broadband.asset_code))
+    )
+    rooms = list(session.scalars(select(Room).where(Room.is_active.is_(True)).order_by(Room.name)))
+    current_assignments = session.execute(
+        select(Assignment, Broadband)
+        .join(Broadband, Broadband.id == Assignment.broadband_id)
+        .where(*assignment_effective_at(utc_now()))
+    )
+    assignments_by_room: dict[str, dict[str, Broadband]] = {}
+    for assignment, broadband in current_assignments:
+        assignments_by_room.setdefault(assignment.room_id, {})[assignment.line_role.value] = broadband
+    return templates.TemplateResponse(
+        request,
+        "assignments/list.html",
+        {
+            "active_broadbands": active_broadbands,
+            "assignments_by_room": assignments_by_room,
+            "rooms": rooms,
+        },
+    )
 
 
 @router.get("/broadbands/{broadband_id}/transfer")

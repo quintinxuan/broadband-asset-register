@@ -11,6 +11,7 @@ input, select, textarea, button, .button { padding: .5rem .7rem; font: inherit; 
 table { width: 100%; margin-top: 1.5rem; border-collapse: collapse; background: white; }
 th, td { padding: .75rem; border-bottom: 1px solid #dce2ee; text-align: left; }
 .inline { display: inline; margin-left: .5rem; }
+.login-error { padding: .75rem 1rem; border-left: .3rem solid #b42318; background: #fef3f2; color: #8a1c13; font-weight: 700; }
 .dashboard-select { max-width: 20rem; margin-bottom: 1.5rem; }
 .timeline-panel { padding: 1.25rem; background: white; border-radius: .5rem; box-shadow: 0 1px 3px rgb(23 32 51 / 12%); }
 .timeline-summary { display: flex; gap: 2rem; margin: 0 0 1rem; }

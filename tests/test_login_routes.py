@@ -46,6 +46,27 @@ def test_login_writes_admin_session_after_valid_credentials() -> None:
     assert response.headers["location"] == "/"
 
 
+def test_failed_login_displays_a_generic_error_message() -> None:
+    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    Base.metadata.create_all(engine)
+    with Session(engine) as session:
+        create_admin(session, "admin", "correct password")
+        session.commit()
+        app = create_app()
+        app.dependency_overrides[get_session] = lambda: session
+        client = TestClient(app, base_url="https://testserver")
+        login_page = client.get("/login")
+        csrf_token = login_page.text.split('name="csrf_token" value="', 1)[1].split('"', 1)[0]
+        response = client.post(
+            "/login",
+            data={"username": "admin", "password": "wrong password", "csrf_token": csrf_token},
+            follow_redirects=True,
+        )
+
+    assert response.status_code == 200
+    assert "用户名或密码错误" in response.text
+
+
 def test_login_rejects_a_request_without_a_csrf_token() -> None:
     response = TestClient(create_app()).post("/login", data={"username": "admin", "password": "not-used", "code": "000000"})
 

@@ -150,6 +150,19 @@ def test_dashboard_page_uses_htmx_to_replace_timeline_panel(
     assert "primary" in fragment.text
 
 
+def test_assignment_management_shows_current_primary_and_unassigned_rooms(
+    authenticated_client: TestClient, broadband_with_two_transfers: Broadband
+) -> None:
+    response = authenticated_client.get("/assignments")
+
+    assert response.status_code == 200
+    assert "304" in response.text
+    assert "306" in response.text
+    assert broadband_with_two_transfers.asset_code in response.text
+    assert f'/broadbands/{broadband_with_two_transfers.id}/transfer' in response.text
+    assert "Unassigned" in response.text
+
+
 def test_dashboard_uses_a_local_htmx_asset_and_a_strict_content_security_policy(
     authenticated_client: TestClient, broadband_with_two_transfers: Broadband
 ) -> None:

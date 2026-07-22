@@ -65,8 +65,8 @@ def create_app() -> FastAPI:
         return {"status": "ok"}
 
     @app.get("/login", response_class=HTMLResponse)
-    def login_page(request: Request):
-        return templates.TemplateResponse(request, "login.html", {"csrf_token": csrf_token(request)})
+    def login_page(request: Request, error: bool = False):
+        return templates.TemplateResponse(request, "login.html", {"csrf_token": csrf_token(request), "error": error})
 
     @app.post("/login")
     def login(
@@ -81,12 +81,12 @@ def create_app() -> FastAPI:
         client_ip = request.client.host if request.client else "unknown"
         if limiter.is_blocked(client_ip, username, now):
             audit_login_outcome(session, "auth.login.rate_limited", username, client_ip)
-            return RedirectResponse("/login", status_code=303)
+            return RedirectResponse("/login?error=1", status_code=303)
         admin = authenticate_admin(session, username, password)
         if admin is None:
             limiter.record_failure(client_ip, username, now)
             audit_login_outcome(session, "auth.login.failure", username, client_ip)
-            return RedirectResponse("/login", status_code=303)
+            return RedirectResponse("/login?error=1", status_code=303)
         request.session["admin_id"] = admin.id
         audit_login_outcome(session, "auth.login.success", username, client_ip, admin)
         return RedirectResponse("/", status_code=303)
