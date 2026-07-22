@@ -108,25 +108,35 @@ def test_broadband_list_masks_password(authenticated_client: TestClient, broadba
 
 
 def test_broadband_list_searches_safe_active_fields(authenticated_client: TestClient, session: Session) -> None:
-    selected = Broadband(
-        asset_code="BB-Search",
-        account="operator-account",
-        bound_name="Search Owner",
-        bound_phone="13800000000",
-        carrier="Carrier Search",
-        encrypted_password="never-render",
-    )
-    inactive = Broadband(asset_code="BB-Inactive", carrier="Carrier Search", is_active=False)
-    session.add_all([selected, inactive])
+    assets = [
+        Broadband(asset_code="BB-Asset-Term", encrypted_password="never-render"),
+        Broadband(asset_code="BB-Carrier", carrier="Shared Carrier"),
+        Broadband(asset_code="BB-Account", account="operator-account"),
+        Broadband(asset_code="BB-Bound-Name", bound_name="Search Owner"),
+        Broadband(asset_code="BB-Bound-Phone", bound_phone="13800000000"),
+    ]
+    inactive = Broadband(asset_code="BB-Inactive", carrier="Shared Carrier", is_active=False)
+    session.add_all([*assets, inactive])
     session.commit()
 
-    response = authenticated_client.get("/broadbands?q=search+owner")
+    for query, expected_asset_code in (
+        ("asset-term", "BB-Asset-Term"),
+        ("shared carrier", "BB-Carrier"),
+        ("operator-account", "BB-Account"),
+        ("search owner", "BB-Bound-Name"),
+        ("13800000000", "BB-Bound-Phone"),
+    ):
+        response = authenticated_client.get(f"/broadbands?q={query.replace(' ', '+')}")
 
-    assert response.status_code == 200
-    assert "BB-Search" in response.text
-    assert "BB-Inactive" not in response.text
-    assert "never-render" not in response.text
-    assert 'value="search owner"' in response.text
+        assert response.status_code == 200
+        assert expected_asset_code in response.text
+        assert "never-render" not in response.text
+
+    carrier_search = authenticated_client.get("/broadbands?q=shared+carrier")
+
+    assert "BB-Carrier" in carrier_search.text
+    assert "BB-Inactive" not in carrier_search.text
+    assert 'value="search owner"' in authenticated_client.get("/broadbands?q=search+owner").text
 
 
 def test_broadband_list_search_empty_state_and_whitespace_query(authenticated_client: TestClient, session: Session) -> None:
