@@ -51,12 +51,12 @@ Create a daily NAS scheduled task (or crontab entry) using the absolute script p
 0 2 * * * sh /vol1/1000/app_data/broadband-asset-register/deploy/backup.sh >> /vol1/1000/app_data/broadband-asset-register/backups/backup.log 2>&1
 ```
 
-The script uses the application backup service and exits non-zero if Docker or the backup operation fails. Backups keep 30 days of dated ZIP archives containing a SQLite backup, attachment files, and `uploads-manifest.json`. After a run, verify the newest archive is readable before treating the schedule as healthy:
+The script uses the application backup service and exits non-zero if Docker or the backup operation fails. Backups keep 30 days of dated ZIP archives containing a SQLite backup, attachment files, `uploads-manifest.json`, and `recovery.env`. `recovery.env` contains the Fernet key needed to decrypt restored broadband passwords. Per the approved operating policy, treat each archive as a complete, openly storable recovery copy; do not commit it to Git. After a run, verify the newest archive is readable before treating the schedule as healthy:
 
 ```sh
 latest_archive=$(ls -t backups/backup-*.zip | head -n 1)
 unzip -t "$latest_archive"
-unzip -l "$latest_archive" | grep -E 'database.sqlite3|uploads-manifest.json'
+unzip -l "$latest_archive" | grep -E 'database.sqlite3|uploads-manifest.json|recovery.env'
 ```
 
-Run a restore test before production use and at least quarterly. Extract one archive into a separate directory, inspect the manifest, and open the copied `database.sqlite3` there. Never test restore by overwriting the live `data/` or `uploads/` directories.
+Run a restore test before production use and at least quarterly. Extract one archive into a separate directory, copy `recovery.env` into the restored deployment `.env` before adding any other runtime settings, inspect the manifest, and open the copied `database.sqlite3` there. Never test restore by overwriting the live `data/` or `uploads/` directories.

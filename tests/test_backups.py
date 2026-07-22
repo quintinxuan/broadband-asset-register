@@ -27,15 +27,17 @@ def test_backup_copies_sqlite_database_and_attachments_with_manifest(tmp_path: P
         database_url=f"sqlite:///{database_path.as_posix()}",
         uploads_dir=uploads_dir,
         backups_dir=tmp_path / "backups",
+        password_encryption_key="7mUP8goaITwjSd5hykOKULPwvve1Uhmt3_o11f0dJDU=",
     )
 
     archive_path = create_backup(settings)
 
     assert archive_path.is_file()
     with ZipFile(archive_path) as archive:
-        assert {"database.sqlite3", "uploads-manifest.json", "uploads/proof.png"} <= set(archive.namelist())
+        assert {"database.sqlite3", "uploads-manifest.json", "uploads/proof.png", "recovery.env"} <= set(archive.namelist())
         manifest = json.loads(archive.read("uploads-manifest.json"))
         assert manifest["attachments"] == [{"path": "proof.png", "size_bytes": 16}]
+        assert archive.read("recovery.env") == b"PASSWORD_ENCRYPTION_KEY=7mUP8goaITwjSd5hykOKULPwvve1Uhmt3_o11f0dJDU=\n"
         restored_database = tmp_path / "restored.sqlite3"
         restored_database.write_bytes(archive.read("database.sqlite3"))
     restored = sqlite3.connect(restored_database)

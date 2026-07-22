@@ -68,6 +68,10 @@ def create_backup(settings: Settings) -> Path:
             with ZipFile(temporary_archive, "w", compression=ZIP_DEFLATED) as archive:
                 archive.write(temporary_database, "database.sqlite3")
                 archive.writestr("uploads-manifest.json", json.dumps(manifest, ensure_ascii=False, indent=2))
+                archive.writestr(
+                    "recovery.env",
+                    f"PASSWORD_ENCRYPTION_KEY={settings.password_encryption_key}\n",
+                )
                 for attachment in manifest["attachments"]:
                     relative_path = Path(str(attachment["path"]))
                     archive.write(settings.uploads_dir / relative_path, f"uploads/{relative_path.as_posix()}")
