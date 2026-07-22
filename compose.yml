@@ -10,11 +10,12 @@ services:
       - private_net
   caddy:
     image: caddy:2.10-alpine
-    env_file: .env
+    environment:
+      DOMAIN: ${DOMAIN}
     depends_on:
       - app
     ports:
-      - "8443:443"
+      - "${NAS_LAN_IP}:8443:443"
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
