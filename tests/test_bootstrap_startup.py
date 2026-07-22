@@ -227,17 +227,6 @@ SENTINEL_ROWS = {
     },
 }
 
-SENTINEL_ASSERTIONS = {
-    "broadbands": {"id": "sentinel-broadband", "asset_code": "SENTINEL-BB", "account": "sentinel-account"},
-    "departments": {"id": "sentinel-department", "name": "Sentinel Department"},
-    "rooms": {"id": "sentinel-room", "name": "Sentinel Room", "room_type": "LIVE"},
-    "assignments": {"id": "sentinel-assignment", "purpose": "sentinel-purpose"},
-    "transfers": {"id": "sentinel-transfer", "reason": "sentinel-reason"},
-    "audit_events": {"id": "sentinel-audit", "action": "sentinel.action"},
-    "admins": {"id": "sentinel-admin", "username": "sentinel-admin"},
-}
-
-
 def _upgrade_database(database_path: Path, revision: str, monkeypatch: pytest.MonkeyPatch):
     database_url = f"sqlite:///{database_path.as_posix()}"
     monkeypatch.setenv("DATABASE_URL", database_url)
@@ -299,7 +288,7 @@ def _insert_stage_sentinels(engine, revision: str) -> None:
 def _assert_stage_sentinels_survive(engine, revision: str) -> None:
     available_tables = set(REVISION_SCHEMA_TABLES[revision])
     with engine.connect() as connection:
-        for table_name, expected in SENTINEL_ASSERTIONS.items():
+        for table_name, expected in SENTINEL_ROWS.items():
             if table_name not in available_tables:
                 continue
             columns = ", ".join(expected)
