@@ -93,3 +93,9 @@
 - Backup scheduler documentation now uses `sh ./deploy/backup.sh` and the NAS absolute-path `sh` command, so daily scheduling does not rely on executable Git mode.
 - TDD: RED 2 failures; focused 27 passed; full suite 80 passed; `git diff --check` passed. Independent review found no Critical/Important issue.
 - Next: final branch review then NAS Docker Compose, empty-data bootstrap/login, and separate-directory restore validation at `/vol1/1000/app_data/broadband-asset-register`.
+
+## 2026-07-22 (UI follow-up)
+
+- Commit `7aaa686 feat: add assignment management entry` adds the protected `/assignments` navigation entry and page. It lists active broadband assets, links every action to the existing audited transfer route, and shows every active live room with its current primary and backup broadband or `Unassigned`.
+- Failed and rate-limited login attempts redirect to one generic `用户名或密码错误` alert, without disclosing which check failed. Deployment documentation now states the intended username/password-only login flow.
+- TDD: the assignment-page test first received the expected 404, and the login-feedback test first failed because no alert rendered. Final verification: focused 11 passed; full suite 82 passed; `git diff --check` passed.
