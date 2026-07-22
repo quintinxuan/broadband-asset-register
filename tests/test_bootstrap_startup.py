@@ -20,6 +20,7 @@ def test_container_copies_alembic_files_and_migrates_before_starting_uvicorn() -
 
     assert "COPY alembic.ini ./" in dockerfile
     assert "COPY alembic ./alembic" in dockerfile
+    assert "ENV PYTHONPATH=/app" in dockerfile
     assert "ENTRYPOINT [\"/app/deploy/entrypoint.sh\"]" in dockerfile
     assert "CMD [\"uvicorn\", \"app.main:app\"" in dockerfile
     assert entrypoint.index("alembic upgrade head") < entrypoint.index('exec "$@"')

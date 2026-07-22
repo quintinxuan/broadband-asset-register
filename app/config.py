@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     password_encryption_key: str = "change-me-before-deployment"
     totp_issuer: str = "Broadband Asset Register"
     session_minutes: int = 480
+    domain: str = "localhost"
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 

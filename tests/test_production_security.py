@@ -120,9 +120,11 @@ def test_production_settings_accept_generated_secrets() -> None:
         app_env="production",
         secret_key=secrets.token_urlsafe(48),
         password_encryption_key=Fernet.generate_key().decode(),
+        domain="broadband.botuzhiyue.com",
     )
 
     assert settings.app_env == "production"
+    assert settings.domain == "broadband.botuzhiyue.com"
 
 
 @pytest.mark.parametrize(
