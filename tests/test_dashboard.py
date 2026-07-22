@@ -143,6 +143,33 @@ def test_transfer_history_shows_a_password_safe_transfer_chain(
     assert "never-render-this" not in response.text
 
 
+def test_transfer_history_labels_an_initial_assignment(
+    authenticated_client: TestClient, session: Session, broadband_with_two_transfers: Broadband
+) -> None:
+    first_assignment = (
+        session.query(Assignment)
+        .filter_by(broadband_id=broadband_with_two_transfers.id)
+        .order_by(Assignment.starts_at)
+        .first()
+    )
+    assert first_assignment is not None
+    session.add(
+        Transfer(
+            old_assignment_id=None,
+            new_assignment_id=first_assignment.id,
+            reason="initial assignment",
+            occurred_at=first_assignment.starts_at,
+            operator_id="admin-1",
+        )
+    )
+    session.commit()
+
+    response = authenticated_client.get("/transfer-history")
+
+    assert response.status_code == 200
+    assert "初始分配" in response.text
+
+
 def test_dashboard_page_uses_htmx_to_replace_timeline_panel(
     authenticated_client: TestClient, broadband_with_two_transfers: Broadband
 ) -> None:
@@ -246,5 +273,13 @@ def test_timeline_requires_an_authenticated_administrator(broadband_with_two_tra
     client = TestClient(create_app(), raise_server_exceptions=False)
 
     response = client.get(f"/api/broadbands/{broadband_with_two_transfers.id}/timeline")
+
+    assert response.status_code == 401
+
+
+def test_transfer_history_requires_an_authenticated_administrator() -> None:
+    client = TestClient(create_app(), raise_server_exceptions=False)
+
+    response = client.get("/transfer-history")
 
     assert response.status_code == 401
