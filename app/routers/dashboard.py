@@ -19,7 +19,7 @@ templates = Jinja2Templates(directory=Path(__file__).resolve().parents[1] / "tem
 def _broadband_or_404(session: Session, broadband_id: str) -> Broadband:
     broadband = session.get(Broadband, broadband_id)
     if broadband is None:
-        raise HTTPException(status_code=404, detail="Broadband not found")
+        raise HTTPException(status_code=404, detail="宽带不存在")
     return broadband
 
 

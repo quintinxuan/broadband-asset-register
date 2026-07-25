@@ -147,7 +147,7 @@ def test_broadband_list_search_empty_state_and_whitespace_query(authenticated_cl
     all_active = authenticated_client.get("/broadbands?q=+++ ")
 
     assert no_match.status_code == 200
-    assert "No matching active broadband" in no_match.text
+    assert "没有找到匹配的启用宽带" in no_match.text
     assert all_active.status_code == 200
     assert "BB-Whitespace" in all_active.text
 
@@ -445,4 +445,4 @@ def test_invalid_monthly_fee_returns_a_client_error(authenticated_client: TestCl
     )
 
     assert response.status_code == 422
-    assert response.json()["detail"] == "Monthly fee must be a whole number of cents"
+    assert response.json()["detail"] == "月租必须是整数分"

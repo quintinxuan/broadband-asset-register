@@ -188,7 +188,7 @@ def test_dashboard_page_uses_htmx_to_replace_timeline_panel(
     assert fragment.status_code == 200
     assert 'id="timeline-panel"' in fragment.text
     assert "306" in fragment.text
-    assert "primary" in fragment.text
+    assert "主线" in fragment.text
 
 
 def test_assignment_management_shows_current_primary_and_unassigned_rooms(
@@ -201,7 +201,7 @@ def test_assignment_management_shows_current_primary_and_unassigned_rooms(
     assert "306" in response.text
     assert broadband_with_two_transfers.asset_code in response.text
     assert f'/broadbands/{broadband_with_two_transfers.id}/transfer' in response.text
-    assert "Unassigned" in response.text
+    assert "未分配" in response.text
 
 
 def test_assignment_management_renders_all_and_only_current_role_assignments(
@@ -274,13 +274,13 @@ def test_assignment_management_renders_all_and_only_current_role_assignments(
     response = authenticated_client.get("/assignments")
 
     assert response.status_code == 200
-    room_table = response.text.split('<th>Live room</th>', 1)[1]
+    room_table = response.text.split('<th>直播间</th>', 1)[1]
     for broadband in (primary, backup_a, backup_b):
         assert f'/broadbands/{broadband.id}/transfer' in room_table
     assert room_table.index("BB-BACKUP-A") < room_table.index("BB-BACKUP-B")
     assert "BB-BACKUP-ENDED" not in room_table
     assert "BB-BACKUP-FUTURE" not in room_table
-    assert "Unassigned" in room_table
+    assert "未分配" in room_table
     assert "never-render-this" not in response.text
 
 

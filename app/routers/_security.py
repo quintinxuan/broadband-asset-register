@@ -14,4 +14,4 @@ def csrf_token(request: Request) -> str:
 def require_csrf(request: Request, submitted_token: str) -> None:
     expected_token = request.session.get("csrf_token")
     if not expected_token or not secrets.compare_digest(expected_token, submitted_token):
-        raise HTTPException(status_code=403, detail="Invalid CSRF token")
+        raise HTTPException(status_code=403, detail="CSRF 校验失败")

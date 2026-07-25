@@ -1,5 +1,11 @@
 # 进度记录
 
+## 2026-07-25 (UI error localization follow-up)
+
+- Translated user-facing HTTP error details to Chinese while preserving status codes and internal field names.
+- Added regression coverage for missing-asset and invalid-CSRF responses.
+- Verification: focused 18 passed; full suite 106 passed; `git diff --check` passed.
+
 ## 2026-07-19（Task 5 事务复核）
 
 - 已提交 `5a04d94 fix: require clean allocation transaction`：当调用方已开启无关 SQLite 写事务时，分配服务返回明确的 `AllocationTransactionError`，要求先提交或回滚；不会降低 `BEGIN IMMEDIATE` 序列化保护。
@@ -134,6 +140,12 @@
 - The NAS release remains healthy: Caddy only has `DOMAIN`, listens at `192.168.31.30:8443`, and internal HTTPS `/health` returns `{"status":"ok"}`. Persistent `.env`, `data/`, `uploads/`, and `backups/` were preserved during release deployment.
 - Optional next work is operational/UX only: schedule and test daily backup execution in 1Panel/fnOS; import the Compose stack into 1Panel; defer public DNS/forwarding until authorized; or add attachment management, catalog editing/deactivation, and pagination.
 - Cleanup note: Git worktree registration and feature branch were removed. The old worktree directory could not be physically deleted because it contains inaccessible sandbox-owned pytest temporary directories; it does not contain tracked or runtime project state.
+
+## 2026-07-25 (UI localization follow-up)
+
+- Replaced remaining English page labels with Chinese across assignment management, transfer form, department management, empty search state, room types, dashboard timeline, and transfer history.
+- Updated existing page assertions and added `tests/test_ui_localization.py` to guard the visible labels on authenticated pages.
+- Static verification passed: test file compilation and `git diff --check`. The current bundled Python environment lacks FastAPI and pytest, so the focused and full suites could not be rerun in this session.
 
 ## 2026-07-22 (Broadband ledger search)
 

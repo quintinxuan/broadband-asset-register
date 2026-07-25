@@ -10,7 +10,7 @@
     {% for segment in timeline.segments %}
       <li>
         <strong>{{ segment.room }}</strong>
-        <span class="line-role">{{ segment.line_role }}</span>
+        <span class="line-role">{{ "主线" if segment.line_role == "primary" else "备用线" }}</span>
         <time>{{ segment.starts_at.isoformat() }}</time>
         {% if segment.ends_at %}<span>至 {{ segment.ends_at.isoformat() }}</span>{% else %}<span>当前</span>{% endif %}
       </li>

@@ -13,7 +13,7 @@
           <td>{{ transfer.asset_code }}</td>
           <td>{{ transfer.old_room or "初始分配" }}</td>
           <td>{{ transfer.new_room }}</td>
-          <td>{{ transfer.line_role }}</td>
+          <td>{{ "主线" if transfer.line_role == "primary" else "备用线" }}</td>
           <td>{{ transfer.reason }}</td>
         </tr>
       {% else %}

@@ -33,21 +33,21 @@ IMAGE_TYPES = {
 def _get_broadband(session: Session, broadband_id: str) -> Broadband:
     broadband = session.get(Broadband, broadband_id)
     if broadband is None:
-        raise HTTPException(status_code=404, detail="Broadband not found")
+        raise HTTPException(status_code=404, detail="宽带不存在")
     return broadband
 
 
 async def _save_attachment(upload: UploadFile, broadband: Broadband) -> tuple[BroadbandAttachment, Path]:
     if upload.content_type not in IMAGE_TYPES:
-        raise HTTPException(status_code=415, detail="Only JPEG, PNG, and WebP images are accepted")
+        raise HTTPException(status_code=415, detail="仅支持 JPEG、PNG 和 WebP 图片")
     content = await upload.read(MAX_ATTACHMENT_BYTES + 1)
     suffix, signature = IMAGE_TYPES[upload.content_type]
     if len(content) > MAX_ATTACHMENT_BYTES:
-        raise HTTPException(status_code=413, detail="Attachment exceeds 10 MiB")
+        raise HTTPException(status_code=413, detail="附件不能超过 10 MiB")
     if not content.startswith(signature):
-        raise HTTPException(status_code=415, detail="Attachment content does not match its image type")
+        raise HTTPException(status_code=415, detail="附件内容与图片类型不匹配")
     if upload.content_type == "image/webp" and content[8:12] != b"WEBP":
-        raise HTTPException(status_code=415, detail="Attachment content does not match its image type")
+        raise HTTPException(status_code=415, detail="附件内容与图片类型不匹配")
 
     stored_filename = f"{uuid4()}{suffix}"
     uploads_dir = get_settings().uploads_dir
@@ -72,7 +72,7 @@ def _commit(session: Session, attachment_path: Path | None = None) -> None:
         session.rollback()
         if attachment_path:
             attachment_path.unlink(missing_ok=True)
-        raise HTTPException(status_code=409, detail="Asset code must be unique") from error
+        raise HTTPException(status_code=409, detail="资产编号已存在") from error
     except Exception:
         session.rollback()
         if attachment_path:
@@ -86,7 +86,7 @@ def _parse_monthly_fee(value: str) -> int | None:
     try:
         return int(value)
     except ValueError as error:
-        raise HTTPException(status_code=422, detail="Monthly fee must be a whole number of cents") from error
+        raise HTTPException(status_code=422, detail="月租必须是整数分") from error
 
 
 def _set_broadband_fields(
@@ -153,7 +153,7 @@ async def broadband_create(
     broadband = Broadband()
     _set_broadband_fields(broadband, asset_code, account, bound_name, bound_phone, monthly_fee_cents, carrier, note, password)
     if not broadband.asset_code:
-        raise HTTPException(status_code=422, detail="Asset code is required")
+        raise HTTPException(status_code=422, detail="资产编号不能为空")
     session.add(broadband)
     session.flush()
     record_audit(session, "broadband.create", "broadband", broadband.id, admin.id)
@@ -222,7 +222,7 @@ def broadband_deactivate(
         )
     )
     if effective_assignment is not None:
-        raise HTTPException(status_code=409, detail="Cannot deactivate a broadband with an effective assignment")
+        raise HTTPException(status_code=409, detail="不能停用当前仍有有效分配的宽带")
     broadband.is_active = False
     record_audit(session, "broadband.deactivate", "broadband", broadband.id, admin.id)
     session.commit()
@@ -240,7 +240,7 @@ def broadband_reveal(
     require_csrf(request, csrf_token_value)
     broadband = _get_broadband(session, broadband_id)
     if not broadband.encrypted_password:
-        raise HTTPException(status_code=404, detail="No credential is stored")
+        raise HTTPException(status_code=404, detail="未保存宽带密码")
     credential = decrypt_secret(broadband.encrypted_password, get_settings().password_encryption_key)
     record_audit(session, "broadband.reveal", "broadband", broadband.id, admin.id)
     session.commit()

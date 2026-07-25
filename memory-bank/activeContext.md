@@ -1,5 +1,9 @@
 # 当前上下文
 
+2026-07-25 UI error localization follow-up: translated user-facing HTTP error details for missing assets, invalid CSRF, attachment validation, duplicate asset codes, invalid fees, deactivation conflicts, missing credentials, and unauthenticated access. Focused localization/error tests passed 18; full suite passed 106; `git diff --check` passed.
+
+2026-07-25 UI localization follow-up: replaced remaining English user-facing labels in assignment management, transfer, department, empty-result, room-type, dashboard timeline, and transfer-history templates with Chinese; updated affected page assertions and added `tests/test_ui_localization.py`. Local static checks passed (`py_compile`, `git diff --check`), but the configured Python runtime currently lacks FastAPI and pytest, so focused/full test execution remains pending in a dependency-complete environment.
+
 日期：2026-07-19
 
 已完成：业务方案、看板交互草图、核心规则、飞牛 NAS 部署方案及管理员远程访问方案均已获确认；设计与实施计划已审阅通过。应用开发正在隔离分支 `feature/broadband-asset-register` 上进行。

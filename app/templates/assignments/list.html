@@ -1,26 +1,26 @@
 {% extends "base.html" %}
 {% block content %}
   <section class="page-heading">
-    <h1>Broadband assignments</h1>
-    <a class="button" href="/broadbands">Manage broadband assets</a>
+    <h1>宽带分配</h1>
+    <a class="button" href="/broadbands">管理宽带资产</a>
   </section>
-  <p>Choose an asset below to use the existing transfer workflow. Transfers retain assignment history.</p>
+  <p>请选择下方宽带进入转移流程，系统会保留完整的分配历史。</p>
   <table>
-    <thead><tr><th>Asset</th><th>Carrier</th><th>Action</th></tr></thead>
+    <thead><tr><th>资产</th><th>运营商</th><th>操作</th></tr></thead>
     <tbody>
       {% for broadband in active_broadbands %}
         <tr>
           <td>{{ broadband.asset_code }}</td>
           <td>{{ broadband.carrier or "-" }}</td>
-          <td><a href="/broadbands/{{ broadband.id }}/transfer">Assign or transfer</a></td>
+          <td><a href="/broadbands/{{ broadband.id }}/transfer">分配或转移</a></td>
         </tr>
       {% else %}
-        <tr><td colspan="3">No active broadband assets</td></tr>
+        <tr><td colspan="3">暂无启用宽带资产</td></tr>
       {% endfor %}
     </tbody>
   </table>
   <table>
-    <thead><tr><th>Live room</th><th>Primary line</th><th>Backup line</th></tr></thead>
+    <thead><tr><th>直播间</th><th>主线路</th><th>备用线路</th></tr></thead>
     <tbody>
       {% for room in rooms %}
         {% set lines = assignments_by_room.get(room.id, {}) %}
@@ -30,19 +30,19 @@
             {% for broadband in lines.get("primary", []) %}
               <a href="/broadbands/{{ broadband.id }}/transfer">{{ broadband.asset_code }}</a>{% if not loop.last %}, {% endif %}
             {% else %}
-              Unassigned
+              未分配
             {% endfor %}
           </td>
           <td>
             {% for broadband in lines.get("backup", []) %}
               <a href="/broadbands/{{ broadband.id }}/transfer">{{ broadband.asset_code }}</a>{% if not loop.last %}, {% endif %}
             {% else %}
-              Unassigned
+              未分配
             {% endfor %}
           </td>
         </tr>
       {% else %}
-        <tr><td colspan="3">No active live rooms</td></tr>
+        <tr><td colspan="3">暂无启用直播间</td></tr>
       {% endfor %}
     </tbody>
   </table>

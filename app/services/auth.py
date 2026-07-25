@@ -41,7 +41,7 @@ def require_admin(request: Request, session: Session = Depends(get_session)) -> 
     admin_id = request.session.get("admin_id")
     admin = session.get(Admin, admin_id) if admin_id else None
     if admin is None:
-        raise HTTPException(status_code=401, detail="Administrator authentication required")
+        raise HTTPException(status_code=401, detail="需要管理员登录")
     return admin
 
 
