@@ -1,5 +1,11 @@
 # 进度记录
 
+## 2026-07-25 (Scheduled backup and LF remediation)
+
+- Added the NAS root crontab schedule: daily 02:00 Asia/Shanghai, running the documented `sh /vol1/1000/app_data/broadband-asset-register/deploy/backup.sh` command and logging to `backups/backup.log`.
+- The first live rehearsal found CRLF bytes in the host backup script, causing dash to reject `set -eu`. Commit `53d4ee0` adds `.gitattributes` to force LF checkout for `deploy/backup.sh` plus a regression test; full suite passed 107.
+- Published the LF-verified script to NAS and reran the rehearsal. `backup-20260725-072732.zip` passed `unzip -t` and includes `database.sqlite3`, `uploads-manifest.json`, `recovery.env`, and the existing attachment. Cleaned all temporary authentication and deployment files.
+
 ## 2026-07-25 (Localization NAS release)
 
 - Published commit `1ba7d95` to `/vol1/1000/app_data/broadband-asset-register` while preserving `.env`, `data/`, `uploads/`, and `backups/`.
