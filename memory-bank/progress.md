@@ -128,6 +128,13 @@
 - NAS validation passed: `docker compose config --quiet`; Caddy has `DOMAIN` but no app secret variables; listener is exactly `192.168.31.30:8443`; both containers are running; internal HTTPS `/health` returned `{"status":"ok"}`.
 - Deployment exposed a Windows CRLF entrypoint issue (`exec /app/deploy/entrypoint.sh: no such file or directory`). Commit `e5853ff` makes the Docker build normalize the copied entrypoint to LF, after which the app started normally.
 
+## 2026-07-25 (Merge and session handoff)
+
+- Merged `feature/broadband-asset-register` into `main` with `bdbe5d1` and pushed `origin/main`. The merged worktree passed the complete suite: `104 passed`.
+- The NAS release remains healthy: Caddy only has `DOMAIN`, listens at `192.168.31.30:8443`, and internal HTTPS `/health` returns `{"status":"ok"}`. Persistent `.env`, `data/`, `uploads/`, and `backups/` were preserved during release deployment.
+- Optional next work is operational/UX only: schedule and test daily backup execution in 1Panel/fnOS; import the Compose stack into 1Panel; defer public DNS/forwarding until authorized; or add attachment management, catalog editing/deactivation, and pagination.
+- Cleanup note: Git worktree registration and feature branch were removed. The old worktree directory could not be physically deleted because it contains inaccessible sandbox-owned pytest temporary directories; it does not contain tracked or runtime project state.
+
 ## 2026-07-22 (Broadband ledger search)
 
 - Added authenticated `GET /broadbands?q=` search for active assets. Input is trimmed and case-insensitively matches asset code, carrier, account, bound name, or bound phone; the page still projects only safe list fields and never renders stored credentials.
