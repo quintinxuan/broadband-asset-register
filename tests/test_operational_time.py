@@ -217,3 +217,10 @@ def test_backup_scheduler_runs_the_entrypoint_through_posix_sh() -> None:
     assert backup_script.startswith("#!/bin/sh\n")
     assert "sh ./deploy/backup.sh" in runbook
     assert "sh /vol1/1000/app_data/broadband-asset-register/deploy/backup.sh" in runbook
+
+
+def test_backup_script_is_forced_to_lf_for_posix_sh_on_the_nas() -> None:
+    attributes_path = Path(".gitattributes")
+
+    assert attributes_path.is_file()
+    assert "deploy/backup.sh text eol=lf" in attributes_path.read_text(encoding="utf-8")
