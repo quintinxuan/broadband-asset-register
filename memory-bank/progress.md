@@ -1,5 +1,11 @@
 # 进度记录
 
+## 2026-07-25 (Localization NAS release)
+
+- Published commit `1ba7d95` to `/vol1/1000/app_data/broadband-asset-register` while preserving `.env`, `data/`, `uploads/`, and `backups/`.
+- Created a code-only NAS rollback archive before extraction. Both Compose containers are running; Caddy remains bound to `192.168.31.30:8443` and contains only `DOMAIN` among application configuration.
+- Domain-routed internal HTTPS validation returned `{"status":"ok"}` from `/health`; `/login` renders `管理员登录`. Removed all temporary deployment archives and credential helpers.
+
 ## 2026-07-25 (UI error localization follow-up)
 
 - Translated user-facing HTTP error details to Chinese while preserving status codes and internal field names.

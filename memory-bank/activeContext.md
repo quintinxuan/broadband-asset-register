@@ -1,5 +1,7 @@
 # 当前上下文
 
+2026-07-25 Localization release deployed to NAS: commit `1ba7d95 fix: localize remaining user-facing messages` was published to `/vol1/1000/app_data/broadband-asset-register` through a checked Git archive while preserving `.env`, `data/`, `uploads/`, and `backups/`. Both Compose containers are running; Caddy still binds only `192.168.31.30:8443`, receives only `DOMAIN`, and domain-routed internal HTTPS `/health` returned `{"status":"ok"}`. The login page renders `管理员登录`. A code-only NAS rollback archive was created before release. Temporary deployment archives and credential helpers were removed.
+
 2026-07-25 UI error localization follow-up: translated user-facing HTTP error details for missing assets, invalid CSRF, attachment validation, duplicate asset codes, invalid fees, deactivation conflicts, missing credentials, and unauthenticated access. Focused localization/error tests passed 18; full suite passed 106; `git diff --check` passed.
 
 2026-07-25 UI localization follow-up: replaced remaining English user-facing labels in assignment management, transfer, department, empty-result, room-type, dashboard timeline, and transfer-history templates with Chinese; updated affected page assertions and added `tests/test_ui_localization.py`. Local static checks passed (`py_compile`, `git diff --check`), but the configured Python runtime currently lacks FastAPI and pytest, so focused/full test execution remains pending in a dependency-complete environment.
